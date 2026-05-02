@@ -56,7 +56,7 @@ class SettingsScreen extends StatelessWidget {
           const SectionHeader(title: 'Часовой пояс'),
           AppCard(
             child: DropdownButtonFormField<String>(
-              value: settings.timezone,
+              initialValue: settings.timezone,
               decoration: const InputDecoration(labelText: 'Часовой пояс'),
               items: const [
                 DropdownMenuItem(value: 'Europe/Moscow', child: Text('Europe/Moscow')),

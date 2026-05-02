@@ -20,6 +20,7 @@ class AppController extends ChangeNotifier {
   List<WalletTransaction> transactions = [];
   List<MerchantSubscription> merchantSubscriptions = [];
   UserSettings settings = UserSettings.defaults;
+  bool _isAutoTopUpRunning = false;
 
   Future<void> load() async {
     final snapshot = await _storage.load();
@@ -28,7 +29,7 @@ class AppController extends ChangeNotifier {
     phone = snapshot.phone;
     walletBalance = snapshot.walletBalance;
     subscriptions = snapshot.subscriptions;
-    transactions = snapshot.transactions;
+    transactions = snapshot.transactions.take(100).toList();
     merchantSubscriptions = snapshot.merchantSubscriptions;
     settings = snapshot.settings;
     final balanceBeforeAutoTopUp = walletBalance;
@@ -46,13 +47,18 @@ class AppController extends ChangeNotifier {
         phone: phone,
         walletBalance: walletBalance,
         subscriptions: subscriptions,
-        transactions: transactions,
+        transactions: transactions.take(100).toList(),
         merchantSubscriptions: merchantSubscriptions,
         settings: settings,
       );
 
   Future<void> _save() async {
+    transactions = transactions.take(100).toList();
     await _storage.save(_snapshot);
+  }
+
+  void _prependTransaction(WalletTransaction transaction) {
+    transactions = [transaction, ...transactions.take(99)];
   }
 
   String _id() => DateTime.now().microsecondsSinceEpoch.toString();
@@ -90,7 +96,6 @@ class AppController extends ChangeNotifier {
     transactions = [];
     merchantSubscriptions = [];
     settings = UserSettings.defaults;
-    notifyListeners();
     await _save();
   }
 
@@ -99,7 +104,7 @@ class AppController extends ChangeNotifier {
     walletBalance = 7200;
     subscriptions = [
       Subscription(
-        id: _id() + '1',
+        id: '${_id()}1',
         title: 'Netflix',
         description: 'Семейный аккаунт для фильмов и сериалов',
         category: 'Развлечения',
@@ -110,7 +115,7 @@ class AppController extends ChangeNotifier {
         colorValue: AppColors.danger.value,
       ),
       Subscription(
-        id: _id() + '2',
+        id: '${_id()}2',
         title: 'Spotify',
         description: 'Музыка без рекламы',
         category: 'Музыка',
@@ -121,7 +126,7 @@ class AppController extends ChangeNotifier {
         colorValue: AppColors.green.value,
       ),
       Subscription(
-        id: _id() + '3',
+        id: '${_id()}3',
         title: 'YouTube Premium',
         description: 'Видео без рекламы и фоновое воспроизведение',
         category: 'Развлечения',
@@ -132,7 +137,7 @@ class AppController extends ChangeNotifier {
         colorValue: AppColors.orange.value,
       ),
       Subscription(
-        id: _id() + '4',
+        id: '${_id()}4',
         title: 'iCloud+',
         description: 'Облачное хранилище',
         category: 'Сервисы',
@@ -143,7 +148,7 @@ class AppController extends ChangeNotifier {
         colorValue: AppColors.blue.value,
       ),
       Subscription(
-        id: _id() + '5',
+        id: '${_id()}5',
         title: 'ChatGPT Plus',
         description: 'AI-помощник для работы и учёбы',
         category: 'Работа',
@@ -154,7 +159,7 @@ class AppController extends ChangeNotifier {
         colorValue: AppColors.purple.value,
       ),
       Subscription(
-        id: _id() + '6',
+        id: '${_id()}6',
         title: 'Old Fitness',
         description: 'Архивная подписка',
         category: 'Здоровье',
@@ -168,7 +173,7 @@ class AppController extends ChangeNotifier {
 
     transactions = [
       WalletTransaction(
-        id: _id() + 't1',
+        id: '${_id()}t1',
         title: 'Начальный баланс',
         amount: 7200,
         date: now.subtract(const Duration(days: 1)),
@@ -178,7 +183,7 @@ class AppController extends ChangeNotifier {
 
     merchantSubscriptions = [
       MerchantSubscription(
-        id: _id() + 'm1',
+        id: '${_id()}m1',
         title: 'Мой мини-курс',
         description: 'Демо-подписка автора',
         price: 499,
@@ -323,7 +328,7 @@ class AppController extends ChangeNotifier {
 
     final item = subscriptions[index];
     walletBalance -= item.price;
-    transactions = [
+    _prependTransaction(
       WalletTransaction(
         id: _id(),
         title: 'Оплата ${item.title}',
@@ -332,8 +337,7 @@ class AppController extends ChangeNotifier {
         type: 'payment',
         subscriptionId: item.id,
       ),
-      ...transactions,
-    ];
+    );
 
     subscriptions[index] = item.copyWith(nextPaymentDate: addPeriod(item.nextPaymentDate, item.period));
     checkAutoTopUpOnStart(addTransaction: true);
@@ -344,7 +348,7 @@ class AppController extends ChangeNotifier {
   Future<void> topUpWallet(double amount) async {
     if (amount <= 0) return;
     walletBalance += amount;
-    transactions = [
+    _prependTransaction(
       WalletTransaction(
         id: _id(),
         title: 'Пополнение кошелька',
@@ -352,8 +356,7 @@ class AppController extends ChangeNotifier {
         date: DateTime.now(),
         type: 'topup',
       ),
-      ...transactions,
-    ];
+    );
     notifyListeners();
     await _save();
   }
@@ -363,32 +366,63 @@ class AppController extends ChangeNotifier {
     required double threshold,
     required double amount,
   }) async {
+    final safeThreshold = threshold.isFinite && threshold > 0 ? threshold : 1000.0;
+    final safeAmount = amount.isFinite && amount > 0 ? amount : 3000.0;
+
     settings = settings.copyWith(
       autoTopUpEnabled: enabled,
-      autoTopUpThreshold: threshold,
-      autoTopUpAmount: amount,
+      autoTopUpThreshold: safeThreshold,
+      autoTopUpAmount: safeAmount,
     );
-    checkAutoTopUpOnStart(addTransaction: true);
+
+    _applyAutoTopUpIfNeeded(addTransaction: true);
+
     notifyListeners();
-    await _save();
+
+    try {
+      await _save();
+    } catch (error, stackTrace) {
+      debugPrint('Ошибка при сохранении автопополнения: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   void checkAutoTopUpOnStart({bool addTransaction = false}) {
-    if (!settings.autoTopUpEnabled) return;
-    if (walletBalance >= settings.autoTopUpThreshold) return;
+    _applyAutoTopUpIfNeeded(addTransaction: addTransaction);
+  }
 
-    walletBalance += settings.autoTopUpAmount;
-    if (addTransaction) {
-      transactions = [
-        WalletTransaction(
-          id: _id(),
-          title: 'Автопополнение',
-          amount: settings.autoTopUpAmount,
-          date: DateTime.now(),
-          type: 'autotopup',
-        ),
-        ...transactions,
-      ];
+  bool _applyAutoTopUpIfNeeded({required bool addTransaction}) {
+    if (_isAutoTopUpRunning) return false;
+    if (!settings.autoTopUpEnabled) return false;
+    if (!walletBalance.isFinite) return false;
+    if (!settings.autoTopUpThreshold.isFinite || settings.autoTopUpThreshold <= 0) return false;
+    if (!settings.autoTopUpAmount.isFinite || settings.autoTopUpAmount <= 0) return false;
+    if (walletBalance >= settings.autoTopUpThreshold) return false;
+
+    _isAutoTopUpRunning = true;
+
+    try {
+      final topUpAmount = settings.autoTopUpAmount;
+
+      walletBalance += topUpAmount;
+
+      if (addTransaction) {
+        _prependTransaction(
+          WalletTransaction(
+            id: _id(),
+            title: 'Автопополнение',
+            amount: topUpAmount,
+            date: DateTime.now(),
+            type: 'autotopup',
+          ),
+        );
+      } else {
+        transactions = transactions.take(100).toList();
+      }
+
+      return true;
+    } finally {
+      _isAutoTopUpRunning = false;
     }
   }
 
@@ -426,7 +460,7 @@ class AppController extends ChangeNotifier {
     final item = merchantSubscriptions[index];
     if (item.earned < 100) return false;
 
-    transactions = [
+    _prependTransaction(
       WalletTransaction(
         id: _id(),
         title: 'Вывод: ${item.title}',
@@ -434,8 +468,7 @@ class AppController extends ChangeNotifier {
         date: DateTime.now(),
         type: 'withdraw',
       ),
-      ...transactions,
-    ];
+    );
     walletBalance += item.earned;
     merchantSubscriptions[index] = item.copyWith(earned: 0);
     notifyListeners();

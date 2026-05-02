@@ -9,9 +9,19 @@ class AppStateScope extends InheritedNotifier<AppController> {
     required super.child,
   }) : super(notifier: controller);
 
-  static AppController of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<AppStateScope>();
+  static AppController of(BuildContext context, {bool listen = true}) {
+    final AppStateScope? scope;
+
+    if (listen) {
+      scope = context.dependOnInheritedWidgetOfExactType<AppStateScope>();
+    } else {
+      scope = context
+          .getElementForInheritedWidgetOfExactType<AppStateScope>()
+          ?.widget as AppStateScope?;
+    }
+
     assert(scope != null, 'AppStateScope not found');
     return scope!.notifier!;
   }
 }
+

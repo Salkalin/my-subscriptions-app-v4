@@ -155,7 +155,7 @@ class MerchantScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: period,
+                  initialValue: period,
                   decoration: const InputDecoration(labelText: 'Период'),
                   items: const [
                     DropdownMenuItem(value: 'monthly', child: Text('Месяц')),

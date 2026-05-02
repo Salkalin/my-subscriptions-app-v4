@@ -303,6 +303,7 @@ class AppSnapshot {
           .map((item) => Subscription.fromJson(item as Map<String, dynamic>))
           .toList(),
       transactions: (json['transactions'] as List<dynamic>? ?? [])
+          .take(100)
           .map((item) => WalletTransaction.fromJson(item as Map<String, dynamic>))
           .toList(),
       merchantSubscriptions: (json['merchantSubscriptions'] as List<dynamic>? ?? [])
@@ -319,7 +320,7 @@ class AppSnapshot {
       'phone': phone,
       'walletBalance': walletBalance,
       'subscriptions': subscriptions.map((item) => item.toJson()).toList(),
-      'transactions': transactions.map((item) => item.toJson()).toList(),
+      'transactions': transactions.take(100).map((item) => item.toJson()).toList(),
       'merchantSubscriptions': merchantSubscriptions.map((item) => item.toJson()).toList(),
       'settings': settings.toJson(),
     };

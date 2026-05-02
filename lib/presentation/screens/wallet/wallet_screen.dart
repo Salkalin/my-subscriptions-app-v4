@@ -97,101 +97,245 @@ class WalletScreen extends StatelessWidget {
     );
   }
 
-  void _showTopUp(BuildContext context) {
-    final controller = TextEditingController(text: '3000');
-    showModalBottomSheet<void>(
+  Future<void> _showTopUp(BuildContext context) async {
+    final app = AppStateScope.of(context, listen: false);
+
+    final amount = await showModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Пополнить кошелёк', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 16),
-            TextField(
-              controller: controller,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Сумма'),
-            ),
-            const SizedBox(height: 12),
-            const Text('Способ оплаты: демо-заглушка', style: TextStyle(color: AppColors.muted)),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: AppButton(
-                text: 'Пополнить',
-                onPressed: () async {
-                  final amount = double.tryParse(controller.text.replaceAll(',', '.')) ?? 0;
-                  await AppStateScope.of(context).topUpWallet(amount);
-                  if (context.mounted) Navigator.pop(context);
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    ).whenComplete(controller.dispose);
+      builder: (sheetContext) => const _TopUpSheet(),
+    );
+
+    if (amount == null) return;
+
+    await app.topUpWallet(amount);
   }
 
-  void _showAutoTopUp(BuildContext context) {
-    final app = AppStateScope.of(context);
-    final thresholdController = TextEditingController(text: app.settings.autoTopUpThreshold.toStringAsFixed(0));
-    final amountController = TextEditingController(text: app.settings.autoTopUpAmount.toStringAsFixed(0));
-    bool enabled = app.settings.autoTopUpEnabled;
+  Future<void> _showAutoTopUp(BuildContext context) async {
+    final app = AppStateScope.of(context, listen: false);
 
-    showModalBottomSheet<void>(
+    final result = await showModalBottomSheet<_AutoTopUpFormData>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setSheetState) => Padding(
-          padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Автопополнение', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 12),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: enabled,
-                onChanged: (value) => setSheetState(() => enabled = value),
-                title: const Text('Включить автопополнение'),
-              ),
-              TextField(
-                controller: thresholdController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Порог'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: amountController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Сумма пополнения'),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: AppButton(
-                  text: 'Сохранить',
-                  onPressed: () async {
-                    await AppStateScope.of(context).updateAutoTopUp(
-                      enabled: enabled,
-                      threshold: double.tryParse(thresholdController.text.replaceAll(',', '.')) ?? 1000,
-                      amount: double.tryParse(amountController.text.replaceAll(',', '.')) ?? 3000,
-                    );
-                    if (context.mounted) Navigator.pop(context);
-                  },
-                ),
-              ),
-            ],
+      builder: (sheetContext) => _AutoTopUpSheet(
+        enabled: app.settings.autoTopUpEnabled,
+        threshold: app.settings.autoTopUpThreshold,
+        amount: app.settings.autoTopUpAmount,
+      ),
+    );
+
+    if (result == null) return;
+
+    await app.updateAutoTopUp(
+      enabled: result.enabled,
+      threshold: result.threshold,
+      amount: result.amount,
+    );
+  }
+}
+
+double? _parseMoney(String value) {
+  final normalized = value.trim().replaceAll(' ', '').replaceAll(',', '.');
+  final number = double.tryParse(normalized);
+
+  if (number == null || number <= 0 || !number.isFinite) {
+    return null;
+  }
+
+  return number;
+}
+
+class _TopUpSheet extends StatefulWidget {
+  const _TopUpSheet();
+
+  @override
+  State<_TopUpSheet> createState() => _TopUpSheetState();
+}
+
+class _TopUpSheetState extends State<_TopUpSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '3000');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Пополнить кошелёк',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
           ),
-        ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Сумма'),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Способ оплаты: демо-заглушка',
+            style: TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              text: 'Пополнить',
+              onPressed: () {
+                final amount = _parseMoney(_controller.text);
+
+                if (amount == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Введите корректную сумму')),
+                  );
+                  return;
+                }
+
+                FocusScope.of(context).unfocus();
+                Navigator.of(context).pop(amount);
+              },
+            ),
+          ),
+        ],
       ),
-    ).whenComplete(() {
-      thresholdController.dispose();
-      amountController.dispose();
-    });
+    );
   }
+}
+
+class _AutoTopUpSheet extends StatefulWidget {
+  const _AutoTopUpSheet({
+    required this.enabled,
+    required this.threshold,
+    required this.amount,
+  });
+
+  final bool enabled;
+  final double threshold;
+  final double amount;
+
+  @override
+  State<_AutoTopUpSheet> createState() => _AutoTopUpSheetState();
+}
+
+class _AutoTopUpSheetState extends State<_AutoTopUpSheet> {
+  late bool _enabled;
+  late final TextEditingController _thresholdController;
+  late final TextEditingController _amountController;
+
+  @override
+  void initState() {
+    super.initState();
+    _enabled = widget.enabled;
+    _thresholdController = TextEditingController(text: widget.threshold.toStringAsFixed(0));
+    _amountController = TextEditingController(text: widget.amount.toStringAsFixed(0));
+  }
+
+  @override
+  void dispose() {
+    _thresholdController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Автопополнение',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _enabled,
+            onChanged: (value) {
+              setState(() {
+                _enabled = value;
+              });
+            },
+            title: const Text('Включить автопополнение'),
+          ),
+          TextField(
+            controller: _thresholdController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Порог'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(labelText: 'Сумма пополнения'),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: AppButton(
+              text: 'Сохранить',
+              onPressed: () {
+                final threshold = _parseMoney(_thresholdController.text);
+                final amount = _parseMoney(_amountController.text);
+
+                if (threshold == null || amount == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Введите корректные суммы')),
+                  );
+                  return;
+                }
+
+                FocusScope.of(context).unfocus();
+                Navigator.of(context).pop(
+                  _AutoTopUpFormData(
+                    enabled: _enabled,
+                    threshold: threshold,
+                    amount: amount,
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AutoTopUpFormData {
+  const _AutoTopUpFormData({
+    required this.enabled,
+    required this.threshold,
+    required this.amount,
+  });
+
+  final bool enabled;
+  final double threshold;
+  final double amount;
 }
