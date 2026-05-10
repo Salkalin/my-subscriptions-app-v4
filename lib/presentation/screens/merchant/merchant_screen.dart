@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/utils/dates.dart';
-import 'package:my_subscriptions_app/core/utils/money.dart';
-import 'package:my_subscriptions_app/core/widgets/app_widgets.dart';
+import '../../providers/app_state_scope.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/app_widgets.dart';
 
 class MerchantScreen extends StatelessWidget {
   const MerchantScreen({super.key});
@@ -17,6 +17,7 @@ class MerchantScreen extends StatelessWidget {
     final subscribers = app.merchantSubscriptions.fold<int>(0, (sum, item) => sum + item.subscribers);
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Свои подписки', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [

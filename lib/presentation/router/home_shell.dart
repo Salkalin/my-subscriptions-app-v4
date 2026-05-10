@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:my_subscriptions_app/presentation/screens/calendar/calendar_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/dashboard/dashboard_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/profile/profile_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/subscriptions/subscriptions_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/wallet/wallet_screen.dart';
+import '../screens/calendar/calendar_screen.dart';
+import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/profile/profile_screen.dart';
+import '../screens/subscriptions/subscriptions_screen.dart';
+import '../screens/wallet/wallet_screen.dart';
+
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -16,18 +17,22 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int index = 0;
 
-  final screens = const [
-    DashboardScreen(),
-    SubscriptionsScreen(),
-    CalendarScreen(),
-    WalletScreen(),
-    ProfileScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: index, children: screens),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: IndexedStack(
+        index: index,
+        children: [
+          DashboardScreen(
+            onOpenWallet: () => setState(() => index = 3),
+          ),
+          const SubscriptionsScreen(),
+          const CalendarScreen(),
+          const WalletScreen(),
+          const ProfileScreen(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: index,
         onTap: (value) => setState(() => index = value),

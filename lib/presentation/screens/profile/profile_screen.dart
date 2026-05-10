@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/widgets/app_widgets.dart';
-import 'package:my_subscriptions_app/presentation/screens/history/history_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/merchant/merchant_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/settings/settings_screen.dart';
-import 'package:my_subscriptions_app/presentation/screens/wallet/wallet_screen.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../providers/app_state_scope.dart';
+import '../history/history_screen.dart';
+import '../merchant/merchant_screen.dart';
+import '../settings/settings_screen.dart';
+import '../wallet/wallet_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -15,8 +14,13 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
+    final displayName = app.displayName?.trim();
+    final profileName = displayName == null || displayName.isEmpty
+        ? 'Пользователь'
+        : displayName;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Профиль', style: TextStyle(fontWeight: FontWeight.w900)),
       ),
@@ -26,18 +30,33 @@ class ProfileScreen extends StatelessWidget {
           AppCard(
             child: Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 28,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(Icons.person, color: Colors.white),
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  child: const Icon(Icons.person, color: Colors.white),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Пользователь', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
-                      Text(app.phone ?? 'Телефон не указан', style: const TextStyle(color: AppColors.muted)),
+                      Text(
+                        profileName,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 18,
+                        ),
+                      ),
+                      Text(
+                        app.phone ?? 'Телефон не указан',
+                        style: TextStyle(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.72),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -125,7 +144,7 @@ class _ProfileItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: EdgeInsets.zero,
       child: ListTile(
-        leading: Icon(icon, color: AppColors.primary),
+        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         trailing: const Icon(Icons.chevron_right),
         onTap: onTap,

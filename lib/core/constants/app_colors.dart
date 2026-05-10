@@ -13,6 +13,8 @@ class AppColors {
   static const Color warning = Color(0xFFD69E2E);
   static const Color blue = Color(0xFF3182CE);
   static const Color orange = Color(0xFFF97316);
+  static const int defaultAccentColorValue = 0xFFF97316;
+  static const int defaultBackgroundColorValue = 0xFFF8F7F3;
   static const Color pink = Color(0xFFDB2777);
   static const Color green = Color(0xFF16A34A);
   static const Color purple = Color(0xFF7C3AED);

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/utils/dates.dart';
-import 'package:my_subscriptions_app/core/utils/money.dart';
-import 'package:my_subscriptions_app/core/widgets/app_widgets.dart';
-import 'package:my_subscriptions_app/data/models/app_models.dart';
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/presentation/screens/subscriptions/subscriptions_screen.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../data/models/app_models.dart';
+import '../../providers/app_state_scope.dart';
+import '../subscriptions/subscriptions_screen.dart';
 
 class SubscriptionDetailScreen extends StatelessWidget {
   const SubscriptionDetailScreen({super.key, required this.subscriptionId});
@@ -19,16 +18,37 @@ class SubscriptionDetailScreen extends StatelessWidget {
     final found = app.subscriptions.where((item) => item.id == subscriptionId).toList();
     final subscription = found.isEmpty ? null : found.first;
 
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryTextColor = colorScheme.onSurface;
+    final secondaryTextColor = colorScheme.onSurface.withValues(
+      alpha: isDark ? 0.78 : 0.68,
+    );
+
     if (subscription == null) {
       return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(),
-        body: const Center(child: Text('Подписка не найдена')),
+        body: Center(
+          child: Text(
+            'Подписка не найдена',
+            style: TextStyle(color: primaryTextColor, fontWeight: FontWeight.w700),
+          ),
+        ),
       );
     }
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Детали', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: Text(
+          'Детали',
+          style: TextStyle(
+            color: primaryTextColor,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -38,12 +58,34 @@ class SubscriptionDetailScreen extends StatelessWidget {
               children: [
                 SubscriptionAvatar(subscription: subscription, size: 86),
                 const SizedBox(height: 16),
-                Text(subscription.title, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                Text(
+                  subscription.title,
+                  style: TextStyle(
+                    color: primaryTextColor,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
                 const SizedBox(height: 6),
-                Text(subscription.category, style: const TextStyle(color: AppColors.muted)),
+                Text(
+                  subscription.category,
+                  style: TextStyle(
+                    color: secondaryTextColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 if (subscription.description.isNotEmpty) ...[
                   const SizedBox(height: 12),
-                  Text(subscription.description, textAlign: TextAlign.center),
+                  Text(
+                    subscription.description,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: secondaryTextColor,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -143,12 +185,35 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryTextColor = colorScheme.onSurface;
+    final secondaryTextColor = colorScheme.onSurface.withValues(
+      alpha: isDark ? 0.76 : 0.64,
+    );
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AppColors.muted))),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: secondaryTextColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              color: primaryTextColor,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
         ],
       ),
     );

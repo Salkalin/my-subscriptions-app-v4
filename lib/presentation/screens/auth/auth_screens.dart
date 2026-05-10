@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/widgets/app_widgets.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../providers/app_state_scope.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -45,6 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final isLast = page == slides.length - 1;
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: ScreenPadding(
         child: Column(
           children: [
@@ -145,6 +147,188 @@ class _OnboardingSlide extends StatelessWidget {
   }
 }
 
+
+class _RussianPhoneInputFormatter extends TextInputFormatter {
+  const _RussianPhoneInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final isDeleting = newValue.text.length < oldValue.text.length;
+    final oldLocalDigits = _extractRussianPhoneLocalDigits(oldValue.text);
+    var localDigits = _extractRussianPhoneLocalDigits(newValue.text);
+    var localDigitsBeforeCursor = _localDigitCountBeforeCursor(
+      newValue.text,
+      newValue.selection.end,
+    ).clamp(0, localDigits.length).toInt();
+
+    if (isDeleting && oldLocalDigits == localDigits && localDigits.isNotEmpty) {
+      final removeIndex = localDigitsBeforeCursor <= 0
+          ? localDigits.length - 1
+          : localDigitsBeforeCursor - 1;
+
+      localDigits = localDigits.replaceRange(removeIndex, removeIndex + 1, '');
+      localDigitsBeforeCursor = removeIndex.clamp(0, localDigits.length).toInt();
+    }
+
+    if (localDigits.isEmpty && isDeleting) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+
+    final formatted = localDigits.isEmpty
+        ? _formatRussianPhoneInput(newValue.text)
+        : _formatRussianPhoneLocalDigits(localDigits);
+    final isCursorAtEnd = newValue.selection.end >= newValue.text.length;
+    final cursorOffset = isCursorAtEnd
+        ? formatted.length
+        : _phoneCursorOffsetForLocalDigitCount(
+            formatted,
+            localDigitsBeforeCursor,
+          );
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: cursorOffset),
+    );
+  }
+}
+
+String _formatRussianPhoneInput(String value) {
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+
+  if (digits.isEmpty) return '';
+
+  final startsWithRussianPrefix = digits.startsWith('7') || digits.startsWith('8');
+  final localDigits = _extractRussianPhoneLocalDigits(value);
+
+  if (localDigits.isEmpty) {
+    return startsWithRussianPrefix ? '+7' : '';
+  }
+
+  return _formatRussianPhoneLocalDigits(localDigits);
+}
+
+String _extractRussianPhoneLocalDigits(String value) {
+  final digits = value.replaceAll(RegExp(r'\D'), '');
+
+  if (digits.isEmpty) return '';
+
+  var localDigits = digits;
+
+  if (localDigits.startsWith('7') || localDigits.startsWith('8')) {
+    localDigits = localDigits.substring(1);
+  }
+
+  if (localDigits.isEmpty || !localDigits.startsWith('9')) {
+    return '';
+  }
+
+  if (localDigits.length > 10) {
+    localDigits = localDigits.substring(0, 10);
+  }
+
+  return localDigits;
+}
+
+String _formatRussianPhoneLocalDigits(String localDigits) {
+  final buffer = StringBuffer('+7');
+
+  buffer.write(' (');
+  buffer.write(localDigits.substring(0, _phonePartEnd(localDigits, 3)));
+
+  if (localDigits.length >= 3) {
+    buffer.write(')');
+  }
+
+  if (localDigits.length > 3) {
+    buffer.write(' ');
+    buffer.write(localDigits.substring(3, _phonePartEnd(localDigits, 6)));
+  }
+
+  if (localDigits.length > 6) {
+    buffer.write('-');
+    buffer.write(localDigits.substring(6, _phonePartEnd(localDigits, 8)));
+  }
+
+  if (localDigits.length > 8) {
+    buffer.write('-');
+    buffer.write(localDigits.substring(8, _phonePartEnd(localDigits, 10)));
+  }
+
+  return buffer.toString();
+}
+
+int _localDigitCountBeforeCursor(String value, int cursorOffset) {
+  if (cursorOffset <= 0) return 0;
+
+  final safeOffset = cursorOffset > value.length ? value.length : cursorOffset;
+  final beforeCursor = value.substring(0, safeOffset);
+  final digitsBeforeCursor = beforeCursor.replaceAll(RegExp(r'\D'), '');
+  final allDigits = value.replaceAll(RegExp(r'\D'), '');
+
+  if (digitsBeforeCursor.isEmpty) return 0;
+
+  if (allDigits.startsWith('7') || allDigits.startsWith('8')) {
+    return digitsBeforeCursor.length - 1;
+  }
+
+  return digitsBeforeCursor.length;
+}
+
+int _phoneCursorOffsetForLocalDigitCount(String formatted, int localDigitCount) {
+  if (formatted.isEmpty) return 0;
+  if (localDigitCount <= 0) return formatted.length;
+
+  var countryCodeSkipped = false;
+  var seenLocalDigits = 0;
+
+  for (var i = 0; i < formatted.length; i++) {
+    final char = formatted[i];
+    final isDigit = int.tryParse(char) != null;
+
+    if (!isDigit) continue;
+
+    if (!countryCodeSkipped) {
+      countryCodeSkipped = true;
+      continue;
+    }
+
+    seenLocalDigits++;
+
+    if (seenLocalDigits >= localDigitCount) {
+      return i + 1;
+    }
+  }
+
+  return formatted.length;
+}
+
+int _phonePartEnd(String value, int maxEnd) {
+  return value.length < maxEnd ? value.length : maxEnd;
+}
+
+String? _normalizedRussianMobilePhone(String value) {
+  final formatted = _formatRussianPhoneInput(value);
+  final digits = formatted.replaceAll(RegExp(r'\D'), '');
+
+  if (digits.length != 11) return null;
+  if (!digits.startsWith('79')) return null;
+
+  return formatted;
+}
+
+class AuthCredentials {
+  const AuthCredentials({required this.phone, required this.displayName});
+
+  final String phone;
+  final String? displayName;
+}
+
 class AuthFlowScreen extends StatefulWidget {
   const AuthFlowScreen({super.key});
 
@@ -154,18 +338,26 @@ class AuthFlowScreen extends StatefulWidget {
 
 class _AuthFlowScreenState extends State<AuthFlowScreen> {
   String? phone;
+  String? displayName;
 
   @override
   Widget build(BuildContext context) {
     if (phone == null) {
       return PhoneAuthScreen(
-        onContinue: (value) => setState(() => phone = value),
+        onContinue: (value) => setState(() {
+          phone = value.phone;
+          displayName = value.displayName;
+        }),
       );
     }
 
     return CodeAuthScreen(
       phone: phone!,
-      onBack: () => setState(() => phone = null),
+      displayName: displayName,
+      onBack: () => setState(() {
+        phone = null;
+        displayName = null;
+      }),
     );
   }
 }
@@ -173,7 +365,7 @@ class _AuthFlowScreenState extends State<AuthFlowScreen> {
 class PhoneAuthScreen extends StatefulWidget {
   const PhoneAuthScreen({super.key, required this.onContinue});
 
-  final ValueChanged<String> onContinue;
+  final ValueChanged<AuthCredentials> onContinue;
 
   @override
   State<PhoneAuthScreen> createState() => _PhoneAuthScreenState();
@@ -181,31 +373,41 @@ class PhoneAuthScreen extends StatefulWidget {
 
 class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
   final phoneController = TextEditingController();
+  final displayNameController = TextEditingController();
   bool accepted = false;
   String? error;
 
   @override
   void dispose() {
     phoneController.dispose();
+    displayNameController.dispose();
     super.dispose();
   }
 
   void submit() {
-    final phone = phoneController.text.trim();
-    if (phone.length < 6) {
-      setState(() => error = 'Введите номер телефона');
+    final phone = _normalizedRussianMobilePhone(phoneController.text);
+    if (phone == null) {
+      setState(() => error = 'Введите российский номер в формате +7 (999) 999-99-99');
       return;
     }
     if (!accepted) {
       setState(() => error = 'Нужно принять оферту');
       return;
     }
-    widget.onContinue(phone);
+    final displayName = displayNameController.text.trim();
+
+    widget.onContinue(
+      AuthCredentials(
+        phone: phone,
+        displayName: displayName.isEmpty ? null : displayName,
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: ScreenPadding(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,17 +419,29 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Введите телефон. Для демо подойдёт любой номер.',
+              'Введите телефон. Имя можно добавить по желанию — мы покажем его на главной странице.',
               style: TextStyle(color: AppColors.muted, fontSize: 16),
             ),
             const SizedBox(height: 24),
             TextField(
               controller: phoneController,
               keyboardType: TextInputType.phone,
+              inputFormatters: const [_RussianPhoneInputFormatter()],
               decoration: InputDecoration(
                 labelText: 'Телефон',
-                hintText: '+7 999 123-45-67',
+                hintText: '+7 (999) 999-99-99',
                 errorText: error,
+                counterText: '',
+              ),
+              onSubmitted: (_) => submit(),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: displayNameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Как к Вам обращаться',
+                hintText: 'Ввведите имя',
               ),
               onSubmitted: (_) => submit(),
             ),
@@ -253,9 +467,15 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
 }
 
 class CodeAuthScreen extends StatefulWidget {
-  const CodeAuthScreen({super.key, required this.phone, required this.onBack});
+  const CodeAuthScreen({
+    super.key,
+    required this.phone,
+    required this.onBack,
+    this.displayName,
+  });
 
   final String phone;
+  final String? displayName;
   final VoidCallback onBack;
 
   @override
@@ -279,7 +499,11 @@ class _CodeAuthScreenState extends State<CodeAuthScreen> {
       error = null;
     });
 
-    final ok = await AppStateScope.of(context).login(widget.phone, codeController.text);
+    final ok = await AppStateScope.of(context).login(
+      widget.phone,
+      codeController.text,
+      displayName: widget.displayName,
+    );
 
     if (!mounted) return;
     setState(() => loading = false);
@@ -292,6 +516,7 @@ class _CodeAuthScreenState extends State<CodeAuthScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: ScreenPadding(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

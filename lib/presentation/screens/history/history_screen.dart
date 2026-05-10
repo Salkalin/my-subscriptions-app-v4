@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/utils/dates.dart';
-import 'package:my_subscriptions_app/core/utils/money.dart';
-import 'package:my_subscriptions_app/core/widgets/app_widgets.dart';
+import '../../providers/app_state_scope.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/dates.dart';
+import '../../../core/utils/money.dart';
+import '../../../core/widgets/app_widgets.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -22,6 +22,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final items = app.historyForPeriod(period);
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('История', style: TextStyle(fontWeight: FontWeight.w900)),
       ),

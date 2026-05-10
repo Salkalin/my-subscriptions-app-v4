@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/utils/dates.dart';
-import 'package:my_subscriptions_app/core/utils/money.dart';
-import 'package:my_subscriptions_app/data/models/app_models.dart';
+import '../constants/app_colors.dart';
+import '../utils/dates.dart';
+import '../utils/money.dart';
+import '../../data/models/app_models.dart';
 
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -19,20 +19,29 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Container(
       width: double.infinity,
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+        border: Border.all(
+          color: colorScheme.onSurface.withValues(
+            alpha: isDark ? 0.12 : 0.10,
           ),
+        ),
+        boxShadow: [
+          if (!isDark)
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
         ],
       ),
       child: child,
@@ -58,7 +67,7 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isDanger ? AppColors.danger : AppColors.primary;
+    final color = isDanger ? AppColors.danger : Theme.of(context).colorScheme.primary;
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -76,7 +85,7 @@ class AppButton extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          side: BorderSide(color: color.withOpacity(0.3)),
+          side: BorderSide(color: color.withValues(alpha: 0.3)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
@@ -105,6 +114,8 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 18, 4, 10),
       child: Row(
@@ -112,7 +123,11 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           if (action != null) action!,
@@ -162,6 +177,14 @@ class SubscriptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final primaryTextColor = colorScheme.onSurface;
+    final secondaryTextColor = colorScheme.onSurface.withValues(
+      alpha: isDark ? 0.78 : 0.72,
+    );
+
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -178,12 +201,19 @@ class SubscriptionTile extends StatelessWidget {
                 children: [
                   Text(
                     subscription.title,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    style: TextStyle(
+                      color: primaryTextColor,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${subscription.category} • ${relativeDateLabel(subscription.nextPaymentDate)}',
-                    style: const TextStyle(color: AppColors.muted),
+                    style: TextStyle(
+                      color: secondaryTextColor,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),
@@ -193,12 +223,19 @@ class SubscriptionTile extends StatelessWidget {
               children: [
                 Text(
                   rub(subscription.price),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
+                  style: TextStyle(
+                    color: primaryTextColor,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '/ ${periodLabel(subscription.period)}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(
+                    color: secondaryTextColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -217,14 +254,39 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final secondaryTextColor = colorScheme.onSurface.withValues(
+      alpha: isDark ? 0.78 : 0.72,
+    );
+
     return AppCard(
       child: Column(
         children: [
-          const Icon(Icons.inbox_outlined, size: 44, color: AppColors.muted),
+          Icon(
+            Icons.inbox_outlined,
+            size: 44,
+            color: colorScheme.onSurface.withValues(alpha: isDark ? 0.68 : 0.58),
+          ),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          Text(
+            title,
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontWeight: FontWeight.w900,
+              fontSize: 18,
+            ),
+          ),
           const SizedBox(height: 6),
-          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: secondaryTextColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ],
       ),
     );

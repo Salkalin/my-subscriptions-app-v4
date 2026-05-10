@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/presentation/providers/app_controller.dart';
-import 'package:my_subscriptions_app/core/themes/app_theme.dart';
-import 'package:my_subscriptions_app/presentation/screens/auth/auth_screens.dart';
-import 'package:my_subscriptions_app/presentation/router/home_shell.dart';
-import 'package:my_subscriptions_app/data/local/local_storage_service.dart';
+import 'core/themes/app_theme.dart';
+import 'data/local/local_storage_service.dart';
+import 'data/local/notification_service.dart';
+import 'data/models/app_models.dart';
+import 'presentation/providers/app_controller.dart';
+import 'presentation/providers/app_state_scope.dart';
+import 'presentation/router/home_shell.dart';
+import 'presentation/screens/auth/auth_screens.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(MySubscriptionsApp());
+
+  await NotificationService.init(
+    initialTimezone: UserSettings.defaults.timezone,
+  );
+
+  runApp(const MySubscriptionsApp());
 }
 
 class MySubscriptionsApp extends StatefulWidget {
@@ -33,30 +40,32 @@ class _MySubscriptionsAppState extends State<MySubscriptionsApp> {
   Widget build(BuildContext context) {
     return AppStateScope(
       controller: controller,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Мои Подписки',
-        theme: AppTheme.light(),
-        home: AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            if (!controller.isReady) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
-
-            if (!controller.seenOnboarding) {
-              return const OnboardingScreen();
-            }
-
-            if (!controller.isLoggedIn) {
-              return const AuthFlowScreen();
-            }
-
-            return const HomeShell();
-          },
-        ),
+      child: AnimatedBuilder(
+        animation: controller.appShellListenable,
+        builder: (context, _) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Мои Подписки',
+            theme: AppTheme.light(
+              accentColor: controller.accentColor,
+              backgroundColor: controller.backgroundColor,
+            ),
+            darkTheme: AppTheme.dark(
+              accentColor: controller.accentColor,
+              backgroundColor: controller.backgroundColor,
+            ),
+            themeMode: controller.themeMode,
+            home: !controller.isReady
+                ? const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  )
+                : !controller.seenOnboarding
+                    ? const OnboardingScreen()
+                    : !controller.isLoggedIn
+                        ? const AuthFlowScreen()
+                        : const HomeShell(),
+          );
+        },
       ),
     );
   }

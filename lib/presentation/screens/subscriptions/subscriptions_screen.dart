@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:my_subscriptions_app/core/constants/app_colors.dart';
-import 'package:my_subscriptions_app/core/widgets/app_widgets.dart';
-import 'package:my_subscriptions_app/data/models/app_models.dart';
-import 'package:my_subscriptions_app/presentation/providers/app_state_scope.dart';
-import 'package:my_subscriptions_app/presentation/screens/subscription_detail/subscription_detail_screen.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_widgets.dart';
+import '../../../data/models/app_models.dart';
+import '../../providers/app_state_scope.dart';
+import '../subscription_detail/subscription_detail_screen.dart';
 
 void openSubscriptionDetail(BuildContext context, Subscription subscription) {
   Navigator.of(context).push(
@@ -41,6 +41,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         .toList();
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text('Подписки', style: TextStyle(fontWeight: FontWeight.w900)),
         actions: [
@@ -121,8 +122,6 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
   late String period;
   late DateTime nextDate;
 
-  final categories = const ['Развлечения', 'Музыка', 'Работа', 'Сервисы', 'Здоровье', 'Другое'];
-  final periods = const ['monthly', 'yearly', 'weekly'];
 
   @override
   void initState() {
@@ -131,7 +130,7 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
     titleController = TextEditingController(text: sub?.title ?? '');
     descriptionController = TextEditingController(text: sub?.description ?? '');
     priceController = TextEditingController(text: sub == null ? '' : sub.price.toStringAsFixed(0));
-    category = sub?.category ?? categories.first;
+    category = sub?.category ?? 'Другое';
     period = sub?.period ?? 'monthly';
     nextDate = sub?.nextPaymentDate ?? DateTime.now().add(const Duration(days: 7));
   }
@@ -145,9 +144,15 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
   }
 
   Future<void> save() async {
-    final app = AppStateScope.of(context);
+    final app = AppStateScope.of(context, listen: false);
+
     final title = titleController.text.trim();
-    final price = double.tryParse(priceController.text.replaceAll(',', '.')) ?? 0;
+    final description = descriptionController.text.trim();
+    final price =
+        double.tryParse(priceController.text.trim().replaceAll(',', '.')) ?? 0;
+    final selectedCategory = category.trim().isEmpty ? 'Другое' : category.trim();
+    final selectedPeriod = period;
+    final selectedNextDate = nextDate;
 
     if (title.isEmpty || price <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -156,33 +161,46 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
       return;
     }
 
+    FocusScope.of(context).unfocus();
+
+    if (mounted) {
+      Navigator.pop(context);
+    }
+
     if (widget.subscription == null) {
       await app.addSubscription(
         title: title,
-        description: descriptionController.text.trim(),
-        category: category,
+        description: description,
+        category: selectedCategory,
         price: price,
-        period: period,
-        nextPaymentDate: nextDate,
+        period: selectedPeriod,
+        nextPaymentDate: selectedNextDate,
       );
     } else {
       await app.updateSubscription(
         widget.subscription!.copyWith(
           title: title,
-          description: descriptionController.text.trim(),
-          category: category,
+          description: description,
+          category: selectedCategory,
           price: price,
-          period: period,
-          nextPaymentDate: nextDate,
+          period: selectedPeriod,
+          nextPaymentDate: selectedNextDate,
         ),
       );
     }
-
-    if (mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
+    final app = AppStateScope.of(context);
+    final categories = app.categoryNames.isEmpty
+        ? <String>['Другое']
+        : app.categoryNames;
+
+    if (!categories.contains(category)) {
+      category = categories.first;
+    }
+
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -247,7 +265,22 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
               },
             ),
             const SizedBox(height: 16),
-            SizedBox(width: double.infinity, child: AppButton(text: 'Сохранить', onPressed: save)),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: save,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.orange,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                child: const Text(
+                  'Сохранить',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
           ],
         ),
       ),
