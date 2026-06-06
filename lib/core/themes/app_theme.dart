@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:google_fonts/google_fonts.dart';
 import '../constants/app_colors.dart';
 
 class AppTheme {
@@ -52,9 +51,9 @@ class AppTheme {
     final baseTheme = ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: 'Roboto',
     );
 
-    final interTextTheme = GoogleFonts.interTextTheme(baseTheme.textTheme);
     final colorScheme = ColorScheme.fromSeed(
       seedColor: accentColor,
       brightness: brightness,
@@ -70,104 +69,104 @@ class AppTheme {
       primaryColor: accentColor,
       dividerColor: borderColor,
       colorScheme: colorScheme,
-      textTheme: interTextTheme.copyWith(
-        displayLarge: GoogleFonts.inter(
-          fontSize: 48,
-          height: 0.95,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -1.4,
-          color: textColor,
-        ),
-        displayMedium: GoogleFonts.inter(
-          fontSize: 40,
+      textTheme: baseTheme.textTheme.copyWith(
+        displayLarge: TextStyle(
+          fontSize: 44,
           height: 1,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -1.1,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -1.0,
           color: textColor,
         ),
-        displaySmall: GoogleFonts.inter(
-          fontSize: 34,
-          height: 1.05,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.9,
-          color: textColor,
-        ),
-        headlineLarge: GoogleFonts.inter(
-          fontSize: 32,
-          height: 1.05,
-          fontWeight: FontWeight.w900,
+        displayMedium: TextStyle(
+          fontSize: 36,
+          height: 1,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.8,
           color: textColor,
         ),
-        headlineMedium: GoogleFonts.inter(
-          fontSize: 28,
-          height: 1.08,
-          fontWeight: FontWeight.w900,
+        displaySmall: TextStyle(
+          fontSize: 30,
+          height: 1.05,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.6,
           color: textColor,
         ),
-        headlineSmall: GoogleFonts.inter(
+        headlineLarge: TextStyle(
+          fontSize: 28,
+          height: 1.08,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.55,
+          color: textColor,
+        ),
+        headlineMedium: TextStyle(
           fontSize: 24,
           height: 1.1,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
           color: textColor,
         ),
-        titleLarge: GoogleFonts.inter(
+        headlineSmall: TextStyle(
           fontSize: 22,
-          height: 1.15,
-          fontWeight: FontWeight.w800,
+          height: 1.12,
+          fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
           color: textColor,
         ),
-        titleMedium: GoogleFonts.inter(
-          fontSize: 18,
+        titleLarge: TextStyle(
+          fontSize: 22,
+          height: 1.15,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.35,
+          color: textColor,
+        ),
+        titleMedium: TextStyle(
+          fontSize: 17,
           height: 1.2,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.2,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.15,
           color: textColor,
         ),
-        titleSmall: GoogleFonts.inter(
-          fontSize: 16,
-          height: 1.25,
-          fontWeight: FontWeight.w700,
+        titleSmall: TextStyle(
+          fontSize: 15,
+          height: 1.22,
+          fontWeight: FontWeight.w600,
           color: textColor,
         ),
-        bodyLarge: GoogleFonts.inter(
-          fontSize: 18,
-          height: 1.35,
-          fontWeight: FontWeight.w500,
-          color: textColor,
-        ),
-        bodyMedium: GoogleFonts.inter(
+        bodyLarge: TextStyle(
           fontSize: 16,
           height: 1.35,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w400,
+          color: textColor,
+        ),
+        bodyMedium: TextStyle(
+          fontSize: 14,
+          height: 1.35,
+          fontWeight: FontWeight.w400,
           color: mutedColor,
         ),
-        bodySmall: GoogleFonts.inter(
-          fontSize: 14,
+        bodySmall: TextStyle(
+          fontSize: 12.5,
           height: 1.3,
+          fontWeight: FontWeight.w400,
+          color: mutedColor,
+        ),
+        labelLarge: TextStyle(
+          fontSize: 14,
+          height: 1.15,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
+        labelMedium: TextStyle(
+          fontSize: 12.5,
+          height: 1.15,
           fontWeight: FontWeight.w500,
           color: mutedColor,
         ),
-        labelLarge: GoogleFonts.inter(
-          fontSize: 16,
-          height: 1.1,
-          fontWeight: FontWeight.w800,
-          color: textColor,
-        ),
-        labelMedium: GoogleFonts.inter(
-          fontSize: 14,
-          height: 1.1,
-          fontWeight: FontWeight.w700,
-          color: mutedColor,
-        ),
-        labelSmall: GoogleFonts.inter(
-          fontSize: 12,
-          height: 1.1,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.2,
+        labelSmall: TextStyle(
+          fontSize: 11,
+          height: 1.15,
+          fontWeight: FontWeight.w500,
+          letterSpacing: 0.05,
           color: mutedColor,
         ),
       ),
@@ -175,27 +174,27 @@ class AppTheme {
         backgroundColor: backgroundColor,
         surfaceTintColor: Colors.transparent,
         foregroundColor: textColor,
-        centerTitle: false,
+        centerTitle: true,
         elevation: 0,
-        titleTextStyle: GoogleFonts.inter(
-          fontSize: 32,
-          height: 1.05,
-          fontWeight: FontWeight.w900,
-          letterSpacing: -0.8,
+        titleTextStyle: TextStyle(
           color: textColor,
+          fontSize: 17,
+          height: 1.2,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surfaceColor,
-        hintStyle: GoogleFonts.inter(
-          fontSize: 17,
-          fontWeight: FontWeight.w500,
+        hintStyle: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w400,
           color: mutedColor,
         ),
-        labelStyle: GoogleFonts.inter(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
+        labelStyle: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
           color: mutedColor,
         ),
         border: OutlineInputBorder(
@@ -218,29 +217,15 @@ class AppTheme {
           vertical: 16,
         ),
       ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accentColor,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          textStyle: GoogleFonts.inter(
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.1,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: 22,
-            vertical: 16,
-          ),
-        ),
-      ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: accentColor,
           foregroundColor: Colors.white,
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            height: 1.15,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
@@ -249,9 +234,10 @@ class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: accentColor,
-          textStyle: GoogleFonts.inter(
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            height: 1.15,
           ),
         ),
       ),
@@ -296,17 +282,29 @@ class AppTheme {
       ),
       listTileTheme: ListTileThemeData(
         iconColor: accentColor,
+        titleTextStyle: TextStyle(
+          color: textColor,
+          fontSize: 15,
+          fontWeight: FontWeight.w500,
+        ),
+        subtitleTextStyle: TextStyle(
+          color: mutedColor,
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+        ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         selectedItemColor: accentColor,
         unselectedItemColor: mutedColor,
-        selectedLabelStyle: GoogleFonts.inter(
-          fontSize: 13,
-          fontWeight: FontWeight.w800,
+        selectedLabelStyle: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+          height: 1.1,
         ),
-        unselectedLabelStyle: GoogleFonts.inter(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
+        unselectedLabelStyle: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w500,
+          height: 1.1,
         ),
         type: BottomNavigationBarType.fixed,
         backgroundColor: surfaceColor,
@@ -328,6 +326,14 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surfaceColor,
         indicatorColor: accentColor.withValues(alpha: isDark ? 0.22 : 0.14),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          return TextStyle(
+            color: states.contains(WidgetState.selected) ? textColor : mutedColor,
+            fontSize: 10,
+            height: 1.1,
+            fontWeight: FontWeight.w500,
+          );
+        }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return IconThemeData(color: accentColor);

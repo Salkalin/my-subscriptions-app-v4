@@ -36,15 +36,36 @@ String relativeDateLabel(DateTime date) {
   return 'через $days дн.';
 }
 
+DateTime addMonthsClamped(DateTime date, int months) {
+  final totalMonths = date.year * 12 + date.month - 1 + months;
+  final targetYear = totalMonths ~/ 12;
+  final targetMonth = totalMonths % 12 + 1;
+  final lastDayOfTargetMonth = DateTime(targetYear, targetMonth + 1, 0).day;
+  final targetDay = date.day > lastDayOfTargetMonth
+      ? lastDayOfTargetMonth
+      : date.day;
+
+  return DateTime(
+    targetYear,
+    targetMonth,
+    targetDay,
+    date.hour,
+    date.minute,
+    date.second,
+    date.millisecond,
+    date.microsecond,
+  );
+}
+
 DateTime addPeriod(DateTime date, String period) {
   switch (period) {
     case 'weekly':
       return date.add(const Duration(days: 7));
     case 'yearly':
-      return DateTime(date.year + 1, date.month, date.day);
+      return addMonthsClamped(date, 12);
     case 'monthly':
     default:
-      return DateTime(date.year, date.month + 1, date.day);
+      return addMonthsClamped(date, 1);
   }
 }
 

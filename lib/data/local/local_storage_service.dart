@@ -42,18 +42,24 @@ class LocalStorageService {
     final db = await _database.database;
 
     await db.transaction((txn) async {
-      await _clearSnapshotTables(txn);
+      final batch = txn.batch();
 
-      await txn.insert('user_profile', {
+      _queueClearSnapshotTables(batch);
+
+      batch.insert('user_profile', {
         'id': 1,
         'seen_onboarding': _boolToInt(snapshot.seenOnboarding),
         'is_logged_in': _boolToInt(snapshot.isLoggedIn),
         'phone': snapshot.phone,
         'display_name': snapshot.displayName,
+        'profile_email': snapshot.profileEmail,
+        'profile_birth_date': snapshot.profileBirthDate,
+        'profile_age': snapshot.profileAge,
+        'auth_passcode': snapshot.authPasscode,
         'wallet_balance': snapshot.walletBalance,
       });
 
-      await txn.insert('user_settings', {
+      batch.insert('user_settings', {
         'id': 1,
         'notify_7_days': _boolToInt(snapshot.settings.notify7Days),
         'notify_3_days': _boolToInt(snapshot.settings.notify3Days),
@@ -66,11 +72,19 @@ class LocalStorageService {
         'theme_mode': snapshot.settings.themeMode,
         'accent_color_value': snapshot.settings.accentColorValue,
         'background_color_value': snapshot.settings.backgroundColorValue,
+        'profile_subscriptions_visibility':
+            snapshot.settings.profileSubscriptionsVisibility,
+        'profile_achievements_visibility':
+            snapshot.settings.profileAchievementsVisibility,
+        'profile_show_points': _boolToInt(snapshot.settings.profileShowPoints),
+        'profile_show_challenge':
+            _boolToInt(snapshot.settings.profileShowChallenge),
+        'tariff_plan': snapshot.settings.tariffPlan,
       });
 
       for (var index = 0; index < snapshot.categories.length; index++) {
         final item = snapshot.categories[index];
-        await txn.insert('subscription_categories', {
+        batch.insert('subscription_categories', {
           'id': item.id,
           'name': item.name,
           'color_value': item.colorValue,
@@ -80,7 +94,7 @@ class LocalStorageService {
 
       for (var index = 0; index < snapshot.subscriptions.length; index++) {
         final item = snapshot.subscriptions[index];
-        await txn.insert('subscriptions', {
+        batch.insert('subscriptions', {
           'id': item.id,
           'title': item.title,
           'description': item.description,
@@ -97,7 +111,7 @@ class LocalStorageService {
       final transactions = snapshot.transactions.take(100).toList();
       for (var index = 0; index < transactions.length; index++) {
         final item = transactions[index];
-        await txn.insert('wallet_transactions', {
+        batch.insert('wallet_transactions', {
           'id': item.id,
           'title': item.title,
           'amount': item.amount,
@@ -111,7 +125,7 @@ class LocalStorageService {
       final appNotifications = snapshot.appNotifications.take(100).toList();
       for (var index = 0; index < appNotifications.length; index++) {
         final item = appNotifications[index];
-        await txn.insert('app_notifications', {
+        batch.insert('app_notifications', {
           'id': item.id,
           'title': item.title,
           'body': item.body,
@@ -123,13 +137,37 @@ class LocalStorageService {
         });
       }
 
+      for (var index = 0; index < snapshot.purchasedRewards.length; index++) {
+        final item = snapshot.purchasedRewards[index];
+        batch.insert('purchased_rewards', {
+          'id': item.id,
+          'reward_id': item.rewardId,
+          'title': item.title,
+          'points_cost': item.pointsCost,
+          'activation_code': item.activationCode,
+          'purchased_at': item.purchasedAt.millisecondsSinceEpoch,
+          'sort_order': index,
+        });
+      }
+
+      for (var index = 0; index < snapshot.profileFriendStates.length; index++) {
+        final item = snapshot.profileFriendStates[index];
+        batch.insert('profile_friend_states', {
+          'friend_key': item.friendKey,
+          'relation': item.relation,
+          'is_hidden': _boolToInt(item.isHidden),
+          'updated_at': item.updatedAt.millisecondsSinceEpoch,
+          'sort_order': index,
+        });
+      }
+
       for (
         var index = 0;
         index < snapshot.merchantSubscriptions.length;
         index++
       ) {
         final item = snapshot.merchantSubscriptions[index];
-        await txn.insert('merchant_subscriptions', {
+        batch.insert('merchant_subscriptions', {
           'id': item.id,
           'title': item.title,
           'description': item.description,
@@ -141,7 +179,7 @@ class LocalStorageService {
         });
       }
 
-      await txn.insert(
+      batch.insert(
         'app_meta',
         {
           'key': _snapshotSavedKey,
@@ -149,6 +187,8 @@ class LocalStorageService {
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
+
+      await batch.commit(noResult: true);
     });
   }
 
@@ -163,11 +203,35 @@ class LocalStorageService {
     );
   }
 
+  Future<void> updateProfileDetails({
+    required String? displayName,
+    required String? profileEmail,
+    required String? profileBirthDate,
+    required String? phone,
+  }) async {
+    final db = await _database.database;
+
+    await db.update(
+      'user_profile',
+      {
+        'display_name': displayName,
+        'profile_email': profileEmail,
+        'profile_birth_date': profileBirthDate,
+        'profile_age': null,
+        'phone': phone,
+      },
+      where: 'id = ?',
+      whereArgs: [1],
+    );
+  }
+
   Future<void> clear() async {
     final db = await _database.database;
 
     await db.transaction((txn) async {
-      await _clearSnapshotTables(txn);
+      final batch = txn.batch();
+      _queueClearSnapshotTables(batch);
+      await batch.commit(noResult: true);
     });
 
     final prefs = await _instance;
@@ -239,6 +303,16 @@ class LocalStorageService {
       limit: 100,
     );
 
+    final rewardRows = await db.query(
+      'purchased_rewards',
+      orderBy: 'sort_order ASC',
+    );
+
+    final friendStateRows = await db.query(
+      'profile_friend_states',
+      orderBy: 'sort_order ASC',
+    );
+
     final merchantRows = await db.query(
       'merchant_subscriptions',
       orderBy: 'sort_order ASC',
@@ -249,10 +323,17 @@ class LocalStorageService {
       isLoggedIn: _intToBool(profile['is_logged_in']),
       phone: profile['phone'] as String?,
       displayName: profile['display_name'] as String?,
+      profileEmail: profile['profile_email'] as String?,
+      profileBirthDate: profile['profile_birth_date'] as String?,
+      profileAge: profile['profile_age'] as int?,
+      authPasscode: _readString(profile, 'auth_passcode', '123456'),
       walletBalance: _toDouble(profile['wallet_balance']),
       subscriptions: subscriptionRows.map(_subscriptionFromRow).toList(),
       transactions: transactionRows.map(_transactionFromRow).toList(),
       appNotifications: notificationRows.map(_notificationFromRow).toList(),
+      purchasedRewards: rewardRows.map(_purchasedRewardFromRow).toList(),
+      profileFriendStates:
+          friendStateRows.map(_profileFriendStateFromRow).toList(),
       merchantSubscriptions: merchantRows.map(_merchantSubscriptionFromRow).toList(),
       categories: AppSnapshot.normalizedCategories(
         categoryRows.map(_categoryFromRow).toList(),
@@ -285,18 +366,44 @@ class LocalStorageService {
         row['background_color_value'],
         fallback: UserSettings.defaults.backgroundColorValue,
       ),
+      profileSubscriptionsVisibility: _readString(
+        row,
+        'profile_subscriptions_visibility',
+        UserSettings.defaults.profileSubscriptionsVisibility,
+      ),
+      profileAchievementsVisibility: _readString(
+        row,
+        'profile_achievements_visibility',
+        UserSettings.defaults.profileAchievementsVisibility,
+      ),
+      profileShowPoints: _intToBool(
+        row['profile_show_points'] ??
+            (UserSettings.defaults.profileShowPoints ? 1 : 0),
+      ),
+      profileShowChallenge: _intToBool(
+        row['profile_show_challenge'] ??
+            (UserSettings.defaults.profileShowChallenge ? 1 : 0),
+      ),
+      tariffPlan: _readString(
+        row,
+        'tariff_plan',
+        UserSettings.defaults.tariffPlan,
+      ),
     );
   }
 
-  Future<void> _clearSnapshotTables(DatabaseExecutor executor) async {
-    await executor.delete('user_profile');
-    await executor.delete('user_settings');
-    await executor.delete('subscription_categories');
-    await executor.delete('subscriptions');
-    await executor.delete('wallet_transactions');
-    await executor.delete('app_notifications');
-    await executor.delete('merchant_subscriptions');
-    await executor.delete('app_meta');
+
+  void _queueClearSnapshotTables(Batch batch) {
+    batch.delete('user_profile');
+    batch.delete('user_settings');
+    batch.delete('subscription_categories');
+    batch.delete('subscriptions');
+    batch.delete('wallet_transactions');
+    batch.delete('app_notifications');
+    batch.delete('purchased_rewards');
+    batch.delete('profile_friend_states');
+    batch.delete('merchant_subscriptions');
+    batch.delete('app_meta');
   }
 
   Subscription _subscriptionFromRow(Map<String, Object?> row) {
@@ -333,6 +440,27 @@ class LocalStorageService {
       isRead: _intToBool(row['is_read']),
       type: row['type'] as String,
       sourceKey: row['source_key'] as String?,
+    );
+  }
+
+  PurchasedReward _purchasedRewardFromRow(Map<String, Object?> row) {
+    return PurchasedReward(
+      id: row['id'] as String,
+      rewardId: row['reward_id'] as String,
+      title: row['title'] as String,
+      pointsCost: _toInt(row['points_cost'], fallback: 0),
+      activationCode: row['activation_code'] as String,
+      purchasedAt: _dateFromMilliseconds(row['purchased_at']),
+    );
+  }
+
+
+  ProfileFriendState _profileFriendStateFromRow(Map<String, Object?> row) {
+    return ProfileFriendState(
+      friendKey: row['friend_key'] as String,
+      relation: row['relation'] as String? ?? 'friend',
+      isHidden: _intToBool(row['is_hidden']),
+      updatedAt: _dateFromMilliseconds(row['updated_at']),
     );
   }
 
@@ -378,6 +506,20 @@ class LocalStorageService {
     if (value is int) return value;
     if (value is num) return value.toInt();
     return fallback;
+  }
+
+  String _readString(
+    Map<String, Object?> row,
+    String key,
+    String fallback,
+  ) {
+    if (!row.containsKey(key)) return fallback;
+
+    final value = row[key];
+    if (value is! String) return fallback;
+
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? fallback : trimmed;
   }
 
   DateTime _dateFromMilliseconds(Object? value) {

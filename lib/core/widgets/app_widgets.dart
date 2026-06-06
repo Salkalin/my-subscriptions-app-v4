@@ -11,11 +11,29 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(18),
     this.margin,
+    this.showShadow = true,
+    this.borderRadius = 24,
+    this.shadowBlurRadius = 20,
+    this.shadowOffset = const Offset(0, 10),
   });
+
+  const AppCard.list({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.margin,
+    this.borderRadius = 20,
+  })  : showShadow = false,
+        shadowBlurRadius = 0,
+        shadowOffset = Offset.zero;
 
   final Widget child;
   final EdgeInsets padding;
   final EdgeInsets? margin;
+  final bool showShadow;
+  final double borderRadius;
+  final double shadowBlurRadius;
+  final Offset shadowOffset;
 
   @override
   Widget build(BuildContext context) {
@@ -29,21 +47,46 @@ class AppCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(borderRadius),
         border: Border.all(
           color: colorScheme.onSurface.withValues(
             alpha: isDark ? 0.12 : 0.10,
           ),
         ),
         boxShadow: [
-          if (!isDark)
+          if (showShadow && !isDark)
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
+              blurRadius: shadowBlurRadius,
+              offset: shadowOffset,
             ),
         ],
       ),
+      child: child,
+    );
+  }
+}
+
+class AppListCard extends StatelessWidget {
+  const AppListCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.margin,
+    this.borderRadius = 20,
+  });
+
+  final Widget child;
+  final EdgeInsets padding;
+  final EdgeInsets? margin;
+  final double borderRadius;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard.list(
+      margin: margin,
+      padding: padding,
+      borderRadius: borderRadius,
       child: child,
     );
   }
@@ -67,7 +110,9 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isDanger ? AppColors.danger : Theme.of(context).colorScheme.primary;
+    final color = isDanger
+        ? AppColors.danger
+        : Theme.of(context).colorScheme.primary;
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -126,7 +171,7 @@ class SectionHeader extends StatelessWidget {
               style: TextStyle(
                 color: colorScheme.onSurface,
                 fontSize: 18,
-                fontWeight: FontWeight.w900,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -138,13 +183,20 @@ class SectionHeader extends StatelessWidget {
 }
 
 class SubscriptionAvatar extends StatelessWidget {
-  const SubscriptionAvatar({super.key, required this.subscription, this.size = 48});
+  const SubscriptionAvatar({
+    super.key,
+    required this.subscription,
+    this.size = 48,
+  });
 
   final Subscription subscription;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final title = subscription.title.trim();
+    final letter = title.isEmpty ? '?' : title.characters.first.toUpperCase();
+
     return Container(
       width: size,
       height: size,
@@ -154,11 +206,11 @@ class SubscriptionAvatar extends StatelessWidget {
       ),
       alignment: Alignment.center,
       child: Text(
-        subscription.title.characters.first.toUpperCase(),
+        letter,
         style: TextStyle(
           color: Colors.white,
           fontSize: size * 0.42,
-          fontWeight: FontWeight.w900,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -185,16 +237,17 @@ class SubscriptionTile extends StatelessWidget {
       alpha: isDark ? 0.78 : 0.72,
     );
 
-    return AppCard(
+    return AppListCard(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(13),
+      borderRadius: 18,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         child: Row(
           children: [
-            SubscriptionAvatar(subscription: subscription),
-            const SizedBox(width: 14),
+            SubscriptionAvatar(subscription: subscription, size: 44),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -203,8 +256,8 @@ class SubscriptionTile extends StatelessWidget {
                     subscription.title,
                     style: TextStyle(
                       color: primaryTextColor,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14.5,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -212,7 +265,8 @@ class SubscriptionTile extends StatelessWidget {
                     '${subscription.category} • ${relativeDateLabel(subscription.nextPaymentDate)}',
                     style: TextStyle(
                       color: secondaryTextColor,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ],
@@ -225,7 +279,8 @@ class SubscriptionTile extends StatelessWidget {
                   rub(subscription.price),
                   style: TextStyle(
                     color: primaryTextColor,
-                    fontWeight: FontWeight.w900,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -233,8 +288,8 @@ class SubscriptionTile extends StatelessWidget {
                   '/ ${periodLabel(subscription.period)}',
                   style: TextStyle(
                     color: secondaryTextColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -267,14 +322,16 @@ class EmptyState extends StatelessWidget {
           Icon(
             Icons.inbox_outlined,
             size: 44,
-            color: colorScheme.onSurface.withValues(alpha: isDark ? 0.68 : 0.58),
+            color: colorScheme.onSurface.withValues(
+              alpha: isDark ? 0.68 : 0.58,
+            ),
           ),
           const SizedBox(height: 12),
           Text(
             title,
             style: TextStyle(
               color: colorScheme.onSurface,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
               fontSize: 18,
             ),
           ),

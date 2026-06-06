@@ -7,7 +7,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const _databaseName = 'my_subscriptions.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 11;
 
   Database? _database;
 
@@ -47,6 +47,10 @@ class AppDatabase {
         is_logged_in INTEGER NOT NULL,
         phone TEXT,
         display_name TEXT,
+        profile_email TEXT,
+        profile_birth_date TEXT,
+        profile_age INTEGER,
+        auth_passcode TEXT NOT NULL DEFAULT '123456',
         wallet_balance REAL NOT NULL
       )
     ''');
@@ -64,7 +68,12 @@ class AppDatabase {
         auto_top_up_amount REAL NOT NULL,
         theme_mode TEXT NOT NULL,
         accent_color_value INTEGER NOT NULL,
-        background_color_value INTEGER NOT NULL
+        background_color_value INTEGER NOT NULL,
+        profile_subscriptions_visibility TEXT NOT NULL,
+        profile_achievements_visibility TEXT NOT NULL,
+        profile_show_points INTEGER NOT NULL,
+        profile_show_challenge INTEGER NOT NULL,
+        tariff_plan TEXT NOT NULL
       )
     ''');
 
@@ -118,6 +127,28 @@ class AppDatabase {
     ''');
 
     await db.execute('''
+      CREATE TABLE purchased_rewards (
+        id TEXT PRIMARY KEY,
+        reward_id TEXT NOT NULL,
+        title TEXT NOT NULL,
+        points_cost INTEGER NOT NULL,
+        activation_code TEXT NOT NULL,
+        purchased_at INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE profile_friend_states (
+        friend_key TEXT PRIMARY KEY,
+        relation TEXT NOT NULL,
+        is_hidden INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL
+      )
+    ''');
+
+    await db.execute('''
       CREATE TABLE merchant_subscriptions (
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
@@ -141,6 +172,17 @@ class AppDatabase {
 
     await db.execute(
       'CREATE INDEX idx_notifications_created_at ON app_notifications(created_at)',
+    );
+
+
+    await db.execute(
+      'CREATE INDEX idx_purchased_rewards_purchased_at '
+      'ON purchased_rewards(purchased_at)',
+    );
+
+    await db.execute(
+      'CREATE INDEX idx_profile_friend_states_updated_at '
+      'ON profile_friend_states(updated_at)',
     );
   }
 
@@ -166,6 +208,82 @@ class AppDatabase {
       await db.execute(
         'ALTER TABLE user_settings '
         'ADD COLUMN background_color_value INTEGER NOT NULL DEFAULT 4294506483',
+      );
+    }
+
+    if (oldVersion < 5) {
+      await db.execute(
+        'ALTER TABLE user_profile ADD COLUMN profile_email TEXT',
+      );
+      await db.execute(
+        'ALTER TABLE user_profile ADD COLUMN profile_age INTEGER',
+      );
+    }
+
+    if (oldVersion < 6) {
+      await db.execute(
+        'ALTER TABLE user_profile ADD COLUMN profile_birth_date TEXT',
+      );
+    }
+
+    if (oldVersion < 7) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS purchased_rewards (
+          id TEXT PRIMARY KEY,
+          reward_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          points_cost INTEGER NOT NULL,
+          activation_code TEXT NOT NULL,
+          purchased_at INTEGER NOT NULL,
+          sort_order INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX idx_purchased_rewards_purchased_at '
+        'ON purchased_rewards(purchased_at)',
+      );
+    }
+
+    if (oldVersion < 8) {
+      await db.execute('''
+        CREATE TABLE profile_friend_states (
+          friend_key TEXT PRIMARY KEY,
+          relation TEXT NOT NULL,
+          is_hidden INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          sort_order INTEGER NOT NULL
+        )
+      ''');
+      await db.execute(
+        'CREATE INDEX idx_profile_friend_states_updated_at '
+        'ON profile_friend_states(updated_at)',
+      );
+    }
+
+    if (oldVersion < 9) {
+      await db.execute(
+        "ALTER TABLE user_settings ADD COLUMN profile_subscriptions_visibility TEXT NOT NULL DEFAULT 'Друзья'",
+      );
+      await db.execute(
+        "ALTER TABLE user_settings ADD COLUMN profile_achievements_visibility TEXT NOT NULL DEFAULT 'Все'",
+      );
+      await db.execute(
+        'ALTER TABLE user_settings ADD COLUMN profile_show_points INTEGER NOT NULL DEFAULT 1',
+      );
+      await db.execute(
+        'ALTER TABLE user_settings ADD COLUMN profile_show_challenge INTEGER NOT NULL DEFAULT 1',
+      );
+    }
+
+    if (oldVersion < 10) {
+      await db.execute(
+        "ALTER TABLE user_profile ADD COLUMN auth_passcode TEXT NOT NULL DEFAULT '123456'",
+      );
+    }
+
+    if (oldVersion < 11) {
+      await db.execute(
+        "ALTER TABLE user_settings ADD COLUMN tariff_plan TEXT NOT NULL DEFAULT 'basic'",
       );
     }
   }

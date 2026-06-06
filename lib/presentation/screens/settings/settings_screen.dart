@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../data/models/app_models.dart';
 import '../../providers/app_state_scope.dart';
@@ -28,236 +27,227 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
     final settings = app.settings;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final displayName = app.displayName?.trim();
     final profileName = displayName == null || displayName.isEmpty
         ? 'Пользователь'
         : displayName;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: const Text(
-          'Настройки',
-          style: TextStyle(fontWeight: FontWeight.w900),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const SectionHeader(title: 'Профиль'),
-          _isEditingName
-              ? AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextField(
-                        controller: _nameController,
-                        textInputAction: TextInputAction.done,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Как к Вам обращаться',
-                          hintText: 'Укажите новое имя',
-                        ),
-                        onSubmitted: (_) => _saveName(context),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: _cancelNameEditing,
-                              child: const Text('Отмена'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: FilledButton(
-                              onPressed: () => _saveName(context),
-                              child: const Text('Сохранить'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            Row(
+              children: [
+                _SettingsBackButton(onTap: () => Navigator.of(context).maybePop()),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Настройки приложения',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 20,
+                      height: 1.08,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.35,
+                    ),
                   ),
-                )
-              : AppCard(
-                  padding: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      child: const Icon(Icons.person, color: Colors.white),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Профиль'),
+                  const SizedBox(height: 14),
+                  if (_isEditingName)
+                    _NameEditContent(
+                      controller: _nameController,
+                      onCancel: _cancelNameEditing,
+                      onSave: () => _saveName(context),
+                    )
+                  else
+                    _SettingsActionRow(
+                      icon: Icons.person_rounded,
+                      title: profileName,
+                      subtitle: 'Имя отображается на главной странице',
+                      trailingIcon: Icons.edit_rounded,
+                      onTap: () {
+                        _nameController.text = displayName ?? '';
+                        setState(() => _isEditingName = true);
+                      },
                     ),
-                    title: Text(
-                      profileName,
-                      style: const TextStyle(fontWeight: FontWeight.w900),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Внешний вид'),
+                  const SizedBox(height: 14),
+                  _ThemeModeSelector(
+                    value: app.themeMode,
+                    onChanged: app.updateThemeMode,
+                  ),
+                  const _SettingsDivider(),
+                  _SettingsActionRow(
+                    icon: Icons.palette_outlined,
+                    title: 'Настройка темы',
+                    subtitle: 'Цвет иконок, кнопок и переключателей',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ThemeSettingsScreen(),
+                      ),
                     ),
-                    subtitle: const Text('Имя отображается на главной странице'),
-                    trailing: const Icon(Icons.edit_outlined),
-                    onTap: () {
-                      _nameController.text = displayName ?? '';
-                      setState(() => _isEditingName = true);
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Категории'),
+                  const SizedBox(height: 14),
+                  _SettingsActionRow(
+                    icon: Icons.folder_rounded,
+                    title: 'Категории подписок',
+                    subtitle: '${app.categories.length} категорий',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const CategoryManagerScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Уведомления'),
+                  const SizedBox(height: 14),
+                  _SettingsSwitchRow(
+                    title: 'За 7 дней',
+                    subtitle: '',
+                    value: settings.notify7Days,
+                    onChanged: (value) => _update(
+                      context,
+                      settings.copyWith(notify7Days: value),
+                    ),
+                  ),
+                  const _SettingsDivider(),
+                  _SettingsSwitchRow(
+                    title: 'За 3 дня',
+                    subtitle: '',
+                    value: settings.notify3Days,
+                    onChanged: (value) => _update(
+                      context,
+                      settings.copyWith(notify3Days: value),
+                    ),
+                  ),
+                  const _SettingsDivider(),
+                  _SettingsSwitchRow(
+                    title: 'За 1 день',
+                    subtitle: '',
+                    value: settings.notify1Day,
+                    onChanged: (value) => _update(
+                      context,
+                      settings.copyWith(notify1Day: value),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Безопасность'),
+                  const SizedBox(height: 14),
+                  _SettingsSwitchRow(
+                    title: 'Face ID',
+                    subtitle: 'Заглушка для MVP',
+                    value: settings.faceIdEnabled,
+                    onChanged: (value) => _update(
+                      context,
+                      settings.copyWith(faceIdEnabled: value),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Часовой пояс'),
+                  const SizedBox(height: 14),
+                  _TimezoneSelector(
+                    value: settings.timezone,
+                    onChanged: (value) {
+                      if (value != null) {
+                        _update(context, settings.copyWith(timezone: value));
+                      }
                     },
                   ),
-                ),
-          const SectionHeader(title: 'Внешний вид'),
-          AppCard(
-            child: _ThemeModeSelector(
-              value: app.themeMode,
-              onChanged: (mode) {
-                app.updateThemeMode(mode);
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(Icons.palette_outlined),
-              title: const Text(
-                'Настройка темы',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-              subtitle: const Text('Цвет иконок, кнопок и переключателей'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ThemeSettingsScreen(),
-                ),
+                ],
               ),
             ),
-          ),
-          const SectionHeader(title: 'Категории'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: const Icon(Icons.folder_rounded),
-              title: const Text(
-                'Категории подписок',
-                style: TextStyle(fontWeight: FontWeight.w900),
-              ),
-              subtitle: Text('${app.categories.length} категорий'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const CategoryManagerScreen(),
-                ),
-              ),
-            ),
-          ),
-          const SectionHeader(title: 'Уведомления'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                SwitchListTile(
-                  value: settings.notify7Days,
-                  onChanged: (value) => _update(
-                    context,
-                    settings.copyWith(notify7Days: value),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _SettingsSectionTitle('Настоящие уведомления'),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Приложение будет планировать системные уведомления о будущих списаниях по выбранным срокам выше.',
+                    style: TextStyle(
+                      color: colorScheme.onSurface.withValues(alpha: 0.50),
+                      fontSize: 13.2,
+                      height: 1.24,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: -0.05,
+                    ),
                   ),
-                  title: const Text('За 7 дней'),
-                ),
-                SwitchListTile(
-                  value: settings.notify3Days,
-                  onChanged: (value) => _update(
-                    context,
-                    settings.copyWith(notify3Days: value),
-                  ),
-                  title: const Text('За 3 дня'),
-                ),
-                SwitchListTile(
-                  value: settings.notify1Day,
-                  onChanged: (value) => _update(
-                    context,
-                    settings.copyWith(notify1Day: value),
-                  ),
-                  title: const Text('За 1 день'),
-                ),
-              ],
-            ),
-          ),
-          const SectionHeader(title: 'Безопасность'),
-          AppCard(
-            padding: EdgeInsets.zero,
-            child: SwitchListTile(
-              value: settings.faceIdEnabled,
-              onChanged: (value) => _update(
-                context,
-                settings.copyWith(faceIdEnabled: value),
-              ),
-              title: const Text('Face ID'),
-              subtitle: const Text('Заглушка для MVP'),
-            ),
-          ),
-          const SectionHeader(title: 'Часовой пояс'),
-          AppCard(
-            child: DropdownButtonFormField<String>(
-              initialValue: settings.timezone,
-              decoration: const InputDecoration(labelText: 'Часовой пояс'),
-              items: const [
-                DropdownMenuItem(
-                  value: 'Europe/Moscow',
-                  child: Text('Europe/Moscow'),
-                ),
-                DropdownMenuItem(
-                  value: 'Europe/Berlin',
-                  child: Text('Europe/Berlin'),
-                ),
-                DropdownMenuItem(
-                  value: 'Asia/Almaty',
-                  child: Text('Asia/Almaty'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  _update(context, settings.copyWith(timezone: value));
-                }
-              },
-            ),
-          ),
-          const SectionHeader(title: 'Настоящие уведомления'),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Приложение будет планировать системные уведомления о будущих списаниях по выбранным срокам выше.',
-                  style: TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
+                  const SizedBox(height: 16),
+                  _SettingsPrimaryButton(
                     text: 'Включить и запланировать',
                     icon: Icons.notifications_active_outlined,
                     onPressed: () => _enableNotifications(context),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
+                  const SizedBox(height: 10),
+                  _SettingsSecondaryButton(
                     text: 'Отправить тест',
                     icon: Icons.send_outlined,
-                    isSecondary: true,
                     onPressed: () => _sendTestNotification(context),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: AppButton(
+                  const SizedBox(height: 10),
+                  _SettingsSecondaryButton(
                     text: 'Показать запланированные',
                     icon: Icons.schedule_outlined,
-                    isSecondary: true,
                     onPressed: () => _showPendingCount(context),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -356,6 +346,337 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
+class _SettingsBackButton extends StatelessWidget {
+  const _SettingsBackButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return InkWell(
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 52,
+        height: 52,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: colorScheme.onSurface.withValues(alpha: 0.10),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.035),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Icon(
+          Icons.arrow_back_rounded,
+          color: colorScheme.onSurface,
+          size: 26,
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      borderRadius: 28,
+      shadowBlurRadius: 18,
+      shadowOffset: const Offset(0, 8),
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+      child: child,
+    );
+  }
+}
+
+class _SettingsSectionTitle extends StatelessWidget {
+  const _SettingsSectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        color: colorScheme.onSurface,
+        fontSize: 17.5,
+        height: 1.08,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.35,
+      ),
+    );
+  }
+}
+
+class _SettingsActionRow extends StatelessWidget {
+  const _SettingsActionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.trailingIcon = Icons.chevron_right_rounded,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final IconData trailingIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.50);
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withValues(alpha: 0.045),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: colorScheme.onSurface, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 15.8,
+                      height: 1.08,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.18,
+                    ),
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 13.2,
+                        height: 1.1,
+                        fontWeight: FontWeight.w400,
+                        letterSpacing: -0.05,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(
+              trailingIcon,
+              color: colorScheme.onSurface.withValues(alpha: 0.40),
+              size: 24,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsSwitchRow extends StatelessWidget {
+  const _SettingsSwitchRow({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.50);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontSize: 15.8,
+                    height: 1.1,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -0.18,
+                  ),
+                ),
+                if (subtitle.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: muted,
+                      fontSize: 13.2,
+                      height: 1.1,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: -0.05,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Transform.scale(
+            scale: 0.88,
+            child: Switch(
+              value: value,
+              activeColor: colorScheme.surface,
+              activeTrackColor: colorScheme.onSurface,
+              inactiveThumbColor: colorScheme.surface,
+              inactiveTrackColor: colorScheme.onSurface.withValues(alpha: 0.12),
+              onChanged: onChanged,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsDivider extends StatelessWidget {
+  const _SettingsDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      height: 1,
+      thickness: 1,
+      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.10),
+    );
+  }
+}
+
+class _NameEditContent extends StatelessWidget {
+  const _NameEditContent({
+    required this.controller,
+    required this.onCancel,
+    required this.onSave,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onCancel;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: controller,
+          textInputAction: TextInputAction.done,
+          textCapitalization: TextCapitalization.words,
+          style: TextStyle(
+            color: colorScheme.onSurface,
+            fontSize: 15.8,
+            fontWeight: FontWeight.w500,
+            letterSpacing: -0.18,
+          ),
+          decoration: InputDecoration(
+            labelText: 'Как к Вам обращаться',
+            hintText: 'Укажите новое имя',
+            filled: true,
+            fillColor: colorScheme.onSurface.withValues(alpha: 0.045),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(
+                color: colorScheme.onSurface.withValues(alpha: 0.10),
+              ),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(
+                color: colorScheme.onSurface.withValues(alpha: 0.10),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(18),
+              borderSide: BorderSide(
+                color: colorScheme.primary.withValues(alpha: 0.75),
+              ),
+            ),
+          ),
+          onSubmitted: (_) => onSave(),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              child: _SettingsSecondaryButton(
+                text: 'Отмена',
+                icon: Icons.close_rounded,
+                onPressed: onCancel,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _SettingsPrimaryButton(
+                text: 'Сохранить',
+                icon: Icons.check_rounded,
+                onPressed: onSave,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _ThemeModeSelector extends StatelessWidget {
   const _ThemeModeSelector({
     required this.value,
@@ -376,7 +697,7 @@ class _ThemeModeSelector extends StatelessWidget {
           selected: value == ThemeMode.system,
           onTap: () => onChanged(ThemeMode.system),
         ),
-        const SizedBox(height: 10),
+        const _SettingsDivider(),
         _ThemeModeOption(
           title: 'Светлая',
           subtitle: 'Всегда использовать светлый интерфейс',
@@ -384,7 +705,7 @@ class _ThemeModeSelector extends StatelessWidget {
           selected: value == ThemeMode.light,
           onTap: () => onChanged(ThemeMode.light),
         ),
-        const SizedBox(height: 10),
+        const _SettingsDivider(),
         _ThemeModeOption(
           title: 'Тёмная',
           subtitle: 'Всегда использовать тёмный интерфейс',
@@ -414,47 +735,30 @@ class _ThemeModeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    final accentColor = theme.colorScheme.primary;
-
-    final selectedBackground = accentColor.withValues(
-      alpha: isDark ? 0.22 : 0.12,
-    );
-
-    final normalBackground = theme.colorScheme.surface;
-
-    final borderColor = selected
-        ? accentColor
-        : theme.colorScheme.onSurface.withValues(alpha: isDark ? 0.16 : 0.10);
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.50);
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? selectedBackground : normalBackground,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: borderColor),
-        ),
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 9),
         child: Row(
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: selected
-                    ? accentColor
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(16),
+                    ? colorScheme.onSurface
+                    : colorScheme.onSurface.withValues(alpha: 0.045),
+                borderRadius: BorderRadius.circular(13),
               ),
               child: Icon(
                 icon,
-                color: selected ? Colors.white : theme.colorScheme.onSurface,
+                color: selected ? colorScheme.surface : colorScheme.onSurface,
+                size: 20,
               ),
             ),
             const SizedBox(width: 14),
@@ -464,34 +768,185 @@ class _ThemeModeOption extends StatelessWidget {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: theme.colorScheme.onSurface,
+                      color: colorScheme.onSurface,
+                      fontSize: 15.8,
+                      height: 1.08,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: -0.18,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.58),
+                      color: muted,
+                      fontSize: 13.2,
+                      height: 1.1,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: -0.05,
                     ),
                   ),
                 ],
               ),
             ),
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 180),
-              opacity: selected ? 1 : 0,
-              child: Icon(
-                Icons.check_circle_rounded,
-                color: accentColor,
+            AnimatedScale(
+              scale: selected ? 1 : 0.72,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              child: AnimatedOpacity(
+                opacity: selected ? 1 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(
+                  Icons.check_circle_rounded,
+                  color: colorScheme.onSurface,
+                  size: 22,
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _TimezoneSelector extends StatelessWidget {
+  const _TimezoneSelector({
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String value;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return DropdownButtonFormField<String>(
+      initialValue: value,
+      decoration: InputDecoration(
+        labelText: 'Часовой пояс',
+        filled: true,
+        fillColor: colorScheme.onSurface.withValues(alpha: 0.045),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: colorScheme.onSurface.withValues(alpha: 0.10),
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: colorScheme.onSurface.withValues(alpha: 0.10),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(
+            color: colorScheme.primary.withValues(alpha: 0.75),
+          ),
+        ),
+      ),
+      items: const [
+        DropdownMenuItem(
+          value: 'Europe/Moscow',
+          child: Text('Europe/Moscow'),
+        ),
+        DropdownMenuItem(
+          value: 'Europe/Berlin',
+          child: Text('Europe/Berlin'),
+        ),
+        DropdownMenuItem(
+          value: 'Asia/Almaty',
+          child: Text('Asia/Almaty'),
+        ),
+      ],
+      onChanged: onChanged,
+    );
+  }
+}
+
+class _SettingsPrimaryButton extends StatelessWidget {
+  const _SettingsPrimaryButton({
+    required this.text,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String text;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 46,
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: colorScheme.onSurface,
+          foregroundColor: colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 14.4,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.18,
+          ),
+        ),
+        icon: Icon(icon, size: 18),
+        label: Text(text),
+      ),
+    );
+  }
+}
+
+class _SettingsSecondaryButton extends StatelessWidget {
+  const _SettingsSecondaryButton({
+    required this.text,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String text;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SizedBox(
+      height: 46,
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colorScheme.onSurface,
+          side: BorderSide(
+            color: colorScheme.onSurface.withValues(alpha: 0.12),
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 14.4,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.18,
+          ),
+        ),
+        icon: Icon(icon, size: 18),
+        label: Text(text),
       ),
     );
   }

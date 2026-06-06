@@ -25,7 +25,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _OnboardingSlide(
       icon: Icons.account_balance_wallet_outlined,
       title: 'Кошелёк и история',
-      text: 'Пополняй баланс, отмечай оплаты и следи за всеми операциями.',
+      text: 'Пополняй баланс и следи за операциями внутри сервиса.',
     ),
     _OnboardingSlide(
       icon: Icons.notifications_active_outlined,
@@ -125,7 +125,7 @@ class _OnboardingSlide extends StatelessWidget {
           width: 130,
           height: 130,
           decoration: BoxDecoration(
-            color: AppColors.primary.withOpacity(0.1),
+            color: AppColors.primary.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, size: 64, color: AppColors.primary),
@@ -134,7 +134,7 @@ class _OnboardingSlide extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 14),
         Text(
@@ -404,6 +404,11 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
     );
   }
 
+  Future<void> _socialLogin(String provider) async {
+    FocusScope.of(context).unfocus();
+    await AppStateScope.of(context, listen: false).loginWithSocial(provider);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -415,7 +420,7 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
             const Spacer(),
             const Text(
               'Вход',
-              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 34, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -441,7 +446,7 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
                 labelText: 'Как к Вам обращаться',
-                hintText: 'Ввведите имя',
+                hintText: 'Например: Анна',
               ),
               onSubmitted: (_) => submit(),
             ),
@@ -458,8 +463,67 @@ class _PhoneAuthScreenState extends State<PhoneAuthScreen> {
               width: double.infinity,
               child: AppButton(text: 'Получить код', onPressed: submit),
             ),
+            const SizedBox(height: 18),
+            Row(
+              children: const [
+                Expanded(child: Divider()),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('или'),
+                ),
+                Expanded(child: Divider()),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _SocialAuthButton(
+              icon: Icons.g_mobiledata_rounded,
+              label: 'Войти через Google',
+              onPressed: () => _socialLogin('Google'),
+            ),
+            const SizedBox(height: 10),
+            _SocialAuthButton(
+              icon: Icons.apple_rounded,
+              label: 'Войти через Apple',
+              onPressed: () => _socialLogin('Apple'),
+            ),
             const Spacer(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SocialAuthButton extends StatelessWidget {
+  const _SocialAuthButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 22),
+        label: Text(label),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: theme.colorScheme.onSurface,
+          side: BorderSide(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.14),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
         ),
       ),
     );
@@ -525,7 +589,7 @@ class _CodeAuthScreenState extends State<CodeAuthScreen> {
             const Spacer(),
             const Text(
               'Код подтверждения',
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(

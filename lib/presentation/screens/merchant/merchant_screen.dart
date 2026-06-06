@@ -19,7 +19,7 @@ class MerchantScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Свои подписки', style: TextStyle(fontWeight: FontWeight.w900)),
+        title: const Text('Свои подписки', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           IconButton(onPressed: () => _showCreate(context), icon: const Icon(Icons.add)),
         ],
@@ -36,7 +36,7 @@ class MerchantScreen extends StatelessWidget {
                     children: [
                       const Text('Подписчиков', style: TextStyle(color: AppColors.muted)),
                       const SizedBox(height: 8),
-                      Text('$subscribers', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                      Text('$subscribers', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -49,7 +49,7 @@ class MerchantScreen extends StatelessWidget {
                     children: [
                       const Text('Заработано', style: TextStyle(color: AppColors.muted)),
                       const SizedBox(height: 8),
-                      Text(rub(totalEarned), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                      Text(rub(totalEarned), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
                     ],
                   ),
                 ),
@@ -66,7 +66,7 @@ class MerchantScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                    Text(item.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text(item.description, style: const TextStyle(color: AppColors.muted)),
                     const SizedBox(height: 12),
@@ -143,7 +143,7 @@ class MerchantScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Создать подписку', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                const Text('Создать подписку', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 16),
                 TextField(controller: title, decoration: const InputDecoration(labelText: 'Название')),
                 const SizedBox(height: 12),

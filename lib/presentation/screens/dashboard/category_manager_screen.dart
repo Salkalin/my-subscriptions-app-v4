@@ -17,7 +17,7 @@ class CategoryManagerScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           'Категории подписок',
-          style: TextStyle(fontWeight: FontWeight.w900),
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       body: ListView.separated(
@@ -45,7 +45,7 @@ class CategoryManagerScreen extends StatelessWidget {
                 category.name,
                 style: TextStyle(
                   color: colorScheme.onSurface,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               subtitle: Text(
@@ -152,7 +152,7 @@ class _CategoryEditorScreenState extends State<CategoryEditorScreen> {
       appBar: AppBar(
         title: Text(
           isNew ? 'Новая категория' : 'Редактировать категорию',
-          style: const TextStyle(fontWeight: FontWeight.w900),
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
           if (!isNew && category?.name != 'Другое')
@@ -180,7 +180,7 @@ class _CategoryEditorScreenState extends State<CategoryEditorScreen> {
             style: TextStyle(
               color: colorScheme.onSurface,
               fontSize: 16,
-              fontWeight: FontWeight.w900,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
@@ -204,7 +204,7 @@ class _CategoryEditorScreenState extends State<CategoryEditorScreen> {
                     subscription.title,
                     style: TextStyle(
                       color: colorScheme.onSurface,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(

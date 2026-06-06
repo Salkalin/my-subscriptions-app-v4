@@ -139,6 +139,95 @@ class AppNotification {
   }
 }
 
+class PurchasedReward {
+  const PurchasedReward({
+    required this.id,
+    required this.rewardId,
+    required this.title,
+    required this.pointsCost,
+    required this.activationCode,
+    required this.purchasedAt,
+  });
+
+  final String id;
+  final String rewardId;
+  final String title;
+  final int pointsCost;
+  final String activationCode;
+  final DateTime purchasedAt;
+
+  factory PurchasedReward.fromJson(Map<String, dynamic> json) {
+    return PurchasedReward(
+      id: json['id'] as String? ?? '',
+      rewardId: json['rewardId'] as String? ?? '',
+      title: json['title'] as String? ?? 'Награда',
+      pointsCost: (json['pointsCost'] as num?)?.toInt() ?? 0,
+      activationCode: json['activationCode'] as String? ?? '',
+      purchasedAt: DateTime.tryParse(json['purchasedAt'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'rewardId': rewardId,
+      'title': title,
+      'pointsCost': pointsCost,
+      'activationCode': activationCode,
+      'purchasedAt': purchasedAt.toIso8601String(),
+    };
+  }
+}
+
+
+class ProfileFriendState {
+  const ProfileFriendState({
+    required this.friendKey,
+    required this.relation,
+    required this.isHidden,
+    required this.updatedAt,
+  });
+
+  final String friendKey;
+  final String relation;
+  final bool isHidden;
+  final DateTime updatedAt;
+
+  ProfileFriendState copyWith({
+    String? friendKey,
+    String? relation,
+    bool? isHidden,
+    DateTime? updatedAt,
+  }) {
+    return ProfileFriendState(
+      friendKey: friendKey ?? this.friendKey,
+      relation: relation ?? this.relation,
+      isHidden: isHidden ?? this.isHidden,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  factory ProfileFriendState.fromJson(Map<String, dynamic> json) {
+    return ProfileFriendState(
+      friendKey: json['friendKey'] as String? ?? '',
+      relation: json['relation'] as String? ?? 'friend',
+      isHidden: json['isHidden'] as bool? ?? false,
+      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'friendKey': friendKey,
+      'relation': relation,
+      'isHidden': isHidden,
+      'updatedAt': updatedAt.toIso8601String(),
+    };
+  }
+}
+
 class SubscriptionCategory {
   const SubscriptionCategory({
     required this.id,
@@ -296,6 +385,11 @@ class UserSettings {
     required this.themeMode,
     required this.accentColorValue,
     required this.backgroundColorValue,
+    required this.profileSubscriptionsVisibility,
+    required this.profileAchievementsVisibility,
+    required this.profileShowPoints,
+    required this.profileShowChallenge,
+    required this.tariffPlan,
   });
 
   final bool notify7Days;
@@ -309,6 +403,11 @@ class UserSettings {
   final String themeMode;
   final int accentColorValue;
   final int backgroundColorValue;
+  final String profileSubscriptionsVisibility;
+  final String profileAchievementsVisibility;
+  final bool profileShowPoints;
+  final bool profileShowChallenge;
+  final String tariffPlan;
 
   static const defaults = UserSettings(
     notify7Days: true,
@@ -322,6 +421,11 @@ class UserSettings {
     themeMode: 'system',
     accentColorValue: 0xFFF97316,
     backgroundColorValue: 0xFFF8F7F3,
+    profileSubscriptionsVisibility: 'Друзья',
+    profileAchievementsVisibility: 'Все',
+    profileShowPoints: true,
+    profileShowChallenge: true,
+    tariffPlan: 'basic',
   );
 
   UserSettings copyWith({
@@ -336,6 +440,11 @@ class UserSettings {
     String? themeMode,
     int? accentColorValue,
     int? backgroundColorValue,
+    String? profileSubscriptionsVisibility,
+    String? profileAchievementsVisibility,
+    bool? profileShowPoints,
+    bool? profileShowChallenge,
+    String? tariffPlan,
   }) {
     return UserSettings(
       notify7Days: notify7Days ?? this.notify7Days,
@@ -349,6 +458,13 @@ class UserSettings {
       themeMode: themeMode ?? this.themeMode,
       accentColorValue: accentColorValue ?? this.accentColorValue,
       backgroundColorValue: backgroundColorValue ?? this.backgroundColorValue,
+      profileSubscriptionsVisibility:
+          _normalizeProfileVisibility(profileSubscriptionsVisibility ?? this.profileSubscriptionsVisibility),
+      profileAchievementsVisibility:
+          _normalizeProfileVisibility(profileAchievementsVisibility ?? this.profileAchievementsVisibility),
+      profileShowPoints: profileShowPoints ?? this.profileShowPoints,
+      profileShowChallenge: profileShowChallenge ?? this.profileShowChallenge,
+      tariffPlan: _normalizeTariffPlan(tariffPlan ?? this.tariffPlan),
     );
   }
 
@@ -368,6 +484,15 @@ class UserSettings {
           (json['accentColorValue'] as num?)?.toInt() ?? 0xFFF97316,
       backgroundColorValue:
           (json['backgroundColorValue'] as num?)?.toInt() ?? 0xFFF8F7F3,
+      profileSubscriptionsVisibility: _normalizeProfileVisibility(
+        json['profileSubscriptionsVisibility'] as String? ?? 'Друзья',
+      ),
+      profileAchievementsVisibility: _normalizeProfileVisibility(
+        json['profileAchievementsVisibility'] as String? ?? 'Все',
+      ),
+      profileShowPoints: json['profileShowPoints'] as bool? ?? true,
+      profileShowChallenge: json['profileShowChallenge'] as bool? ?? true,
+      tariffPlan: _normalizeTariffPlan(json['tariffPlan'] as String? ?? 'basic'),
     );
   }
 
@@ -384,7 +509,30 @@ class UserSettings {
       'themeMode': themeMode,
       'accentColorValue': accentColorValue,
       'backgroundColorValue': backgroundColorValue,
+      'profileSubscriptionsVisibility': profileSubscriptionsVisibility,
+      'profileAchievementsVisibility': profileAchievementsVisibility,
+      'profileShowPoints': profileShowPoints,
+      'profileShowChallenge': profileShowChallenge,
+      'tariffPlan': tariffPlan,
     };
+  }
+
+  static String _normalizeTariffPlan(String value) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'basic' || normalized == 'pro' || normalized == 'premium' || normalized == 'business') {
+      return normalized;
+    }
+
+    return 'basic';
+  }
+
+  static String _normalizeProfileVisibility(String value) {
+    final normalized = value.trim();
+    if (normalized == 'Только я' || normalized == 'Друзья' || normalized == 'Все') {
+      return normalized;
+    }
+
+    return 'Друзья';
   }
 }
 
@@ -394,10 +542,16 @@ class AppSnapshot {
     required this.isLoggedIn,
     required this.phone,
     required this.displayName,
+    required this.profileEmail,
+    required this.profileBirthDate,
+    required this.profileAge,
+    required this.authPasscode,
     required this.walletBalance,
     required this.subscriptions,
     required this.transactions,
     required this.appNotifications,
+    required this.purchasedRewards,
+    required this.profileFriendStates,
     required this.merchantSubscriptions,
     required this.categories,
     required this.settings,
@@ -407,10 +561,16 @@ class AppSnapshot {
   final bool isLoggedIn;
   final String? phone;
   final String? displayName;
+  final String? profileEmail;
+  final String? profileBirthDate;
+  final int? profileAge;
+  final String authPasscode;
   final double walletBalance;
   final List<Subscription> subscriptions;
   final List<WalletTransaction> transactions;
   final List<AppNotification> appNotifications;
+  final List<PurchasedReward> purchasedRewards;
+  final List<ProfileFriendState> profileFriendStates;
   final List<MerchantSubscription> merchantSubscriptions;
   final List<SubscriptionCategory> categories;
   final UserSettings settings;
@@ -496,6 +656,48 @@ class AppSnapshot {
     return parsed.take(100).toList();
   }
 
+  static List<PurchasedReward> _purchasedRewardsFromJson(Object? value) {
+    if (value is! List) {
+      return [];
+    }
+
+    final parsed = <PurchasedReward>[];
+
+    for (final item in value) {
+      if (item is Map<String, dynamic>) {
+        parsed.add(PurchasedReward.fromJson(item));
+      } else if (item is Map) {
+        parsed.add(
+          PurchasedReward.fromJson(Map<String, dynamic>.from(item)),
+        );
+      }
+    }
+
+    parsed.sort((a, b) => b.purchasedAt.compareTo(a.purchasedAt));
+    return parsed;
+  }
+
+
+  static List<ProfileFriendState> _profileFriendStatesFromJson(Object? value) {
+    if (value is! List) {
+      return [];
+    }
+
+    final parsed = <ProfileFriendState>[];
+
+    for (final item in value) {
+      if (item is Map<String, dynamic>) {
+        parsed.add(ProfileFriendState.fromJson(item));
+      } else if (item is Map) {
+        parsed.add(
+          ProfileFriendState.fromJson(Map<String, dynamic>.from(item)),
+        );
+      }
+    }
+
+    return parsed.where((item) => item.friendKey.trim().isNotEmpty).toList();
+  }
+
   static List<SubscriptionCategory> _categoriesFromJson(Object? value) {
     if (value is! List) {
       return defaultCategories;
@@ -522,10 +724,16 @@ class AppSnapshot {
       isLoggedIn: false,
       phone: null,
       displayName: null,
+      profileEmail: null,
+      profileBirthDate: null,
+      profileAge: null,
+      authPasscode: '123456',
       walletBalance: 0,
       subscriptions: [],
       transactions: [],
       appNotifications: [],
+      purchasedRewards: [],
+      profileFriendStates: [],
       merchantSubscriptions: [],
       categories: AppSnapshot.defaultCategories,
       settings: UserSettings.defaults,
@@ -538,6 +746,12 @@ class AppSnapshot {
       isLoggedIn: json['isLoggedIn'] as bool? ?? false,
       phone: json['phone'] as String?,
       displayName: json['displayName'] as String?,
+      profileEmail: json['profileEmail'] as String?,
+      profileBirthDate: json['profileBirthDate'] as String?,
+      profileAge: (json['profileAge'] as num?)?.toInt(),
+      authPasscode: (json['authPasscode'] as String?)?.trim().isNotEmpty == true
+          ? (json['authPasscode'] as String).trim()
+          : '123456',
       walletBalance: (json['walletBalance'] as num?)?.toDouble() ?? 0,
       subscriptions: (json['subscriptions'] as List<dynamic>? ?? [])
           .map((item) => Subscription.fromJson(item as Map<String, dynamic>))
@@ -548,6 +762,12 @@ class AppSnapshot {
           .toList(),
       appNotifications: AppSnapshot._notificationsFromJson(
         json['appNotifications'],
+      ),
+      purchasedRewards: AppSnapshot._purchasedRewardsFromJson(
+        json['purchasedRewards'],
+      ),
+      profileFriendStates: AppSnapshot._profileFriendStatesFromJson(
+        json['profileFriendStates'],
       ),
       merchantSubscriptions:
           (json['merchantSubscriptions'] as List<dynamic>? ?? [])
@@ -569,11 +789,19 @@ class AppSnapshot {
       'isLoggedIn': isLoggedIn,
       'phone': phone,
       'displayName': displayName,
+      'profileEmail': profileEmail,
+      'profileBirthDate': profileBirthDate,
+      'profileAge': profileAge,
+      'authPasscode': authPasscode,
       'walletBalance': walletBalance,
       'subscriptions': subscriptions.map((item) => item.toJson()).toList(),
       'transactions': transactions.take(100).map((item) => item.toJson()).toList(),
       'appNotifications':
           appNotifications.take(100).map((item) => item.toJson()).toList(),
+      'purchasedRewards':
+          purchasedRewards.map((item) => item.toJson()).toList(),
+      'profileFriendStates':
+          profileFriendStates.map((item) => item.toJson()).toList(),
       'merchantSubscriptions':
           merchantSubscriptions.map((item) => item.toJson()).toList(),
       'categories': categories.map((item) => item.toJson()).toList(),

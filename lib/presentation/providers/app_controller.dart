@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -9,11 +10,58 @@ import '../../data/local/local_storage_service.dart';
 import '../../data/local/notification_service.dart';
 import '../../data/models/app_models.dart';
 
+class PaidSubscriptionAction {
+  const PaidSubscriptionAction({
+    required this.subscriptionId,
+    required this.previousPaymentDate,
+    required this.nextPaymentDate,
+    required this.transactionId,
+  });
+
+  final String subscriptionId;
+  final DateTime previousPaymentDate;
+  final DateTime nextPaymentDate;
+  final String transactionId;
+}
+
+class RewardPurchaseResult {
+  const RewardPurchaseResult.success({required this.reward})
+      : success = true,
+        missingPoints = 0;
+
+  const RewardPurchaseResult.notEnoughPoints({required this.missingPoints})
+      : success = false,
+        reward = null;
+
+  final bool success;
+  final int missingPoints;
+  final PurchasedReward? reward;
+}
+
 class AppController extends ChangeNotifier {
   AppController(this._storage);
 
+  static const defaultAuthPasscode = '123456';
+
   final LocalStorageService _storage;
   final ValueNotifier<int> _appShellVersion = ValueNotifier<int>(0);
+
+  Future<void> _saveQueue = Future<void>.value();
+
+  bool _derivedDataDirty = true;
+  List<Subscription> _activeSubscriptionsCache = const [];
+  List<Subscription> _archivedSubscriptionsCache = const [];
+  List<Subscription> _upcomingSubscriptionsCache = const [];
+  List<WalletTransaction> _sortedTransactionsCache = const [];
+  List<AppNotification> _sortedAppNotificationsCache = const [];
+  List<String> _categoryNamesCache = const [];
+  Map<String, double> _categoryStatsCache = const {};
+  double _monthlyCostCache = 0;
+  double _yearlyCostCache = 0;
+  double _averageCheckCache = 0;
+  double _monthsLeftCache = 0;
+  DateTime? _nextPaymentDateCache;
+  int _unreadNotificationCountCache = 0;
 
   Listenable get appShellListenable => _appShellVersion;
 
@@ -21,9 +69,71 @@ class AppController extends ChangeNotifier {
     _appShellVersion.value++;
   }
 
+  void _notifyDataChanged() {
+    _markDerivedDataDirty();
+    notifyListeners();
+  }
+
   void _notifyAppShellAndListeners() {
     _notifyAppShell();
-    notifyListeners();
+    _notifyDataChanged();
+  }
+
+  void _markDerivedDataDirty() {
+    _derivedDataDirty = true;
+  }
+
+  void _refreshDerivedDataIfNeeded() {
+    if (!_derivedDataDirty) return;
+
+    final active = subscriptions.where((item) => item.isActive).toList()
+      ..sort((a, b) => a.nextPaymentDate.compareTo(b.nextPaymentDate));
+
+    final archived = subscriptions.where((item) => !item.isActive).toList()
+      ..sort((a, b) => a.title.compareTo(b.title));
+
+    final categoryStats = <String, double>{};
+    var monthlyCost = 0.0;
+
+    for (final item in active) {
+      final monthlyValue = monthlyEquivalent(item.price, item.period);
+      monthlyCost += monthlyValue;
+      categoryStats[item.category] =
+          (categoryStats[item.category] ?? 0) + monthlyValue;
+    }
+
+    final sortedCategoryStats = Map<String, double>.fromEntries(
+      categoryStats.entries.toList()..sort((a, b) => b.value.compareTo(a.value)),
+    );
+
+    final sortedTransactions = transactions.toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+
+    final sortedNotifications = appNotifications.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    _activeSubscriptionsCache = List<Subscription>.unmodifiable(active);
+    _archivedSubscriptionsCache = List<Subscription>.unmodifiable(archived);
+    _upcomingSubscriptionsCache =
+        List<Subscription>.unmodifiable(active.take(4));
+    _sortedTransactionsCache =
+        List<WalletTransaction>.unmodifiable(sortedTransactions);
+    _sortedAppNotificationsCache =
+        List<AppNotification>.unmodifiable(sortedNotifications);
+    _categoryNamesCache =
+        List<String>.unmodifiable(categories.map((item) => item.name));
+    _categoryStatsCache = Map<String, double>.unmodifiable(sortedCategoryStats);
+    _monthlyCostCache = monthlyCost;
+    _yearlyCostCache = monthlyCost * 12;
+    _averageCheckCache = active.isEmpty ? 0 : monthlyCost / active.length;
+    _monthsLeftCache = monthlyCost <= 0 ? 0 : walletBalance / monthlyCost;
+    _nextPaymentDateCache = active.isEmpty ? null : active.first.nextPaymentDate;
+    _unreadNotificationCountCache = appNotifications.fold<int>(
+      0,
+      (count, item) => item.isRead ? count : count + 1,
+    );
+
+    _derivedDataDirty = false;
   }
 
   @override
@@ -37,15 +147,58 @@ class AppController extends ChangeNotifier {
   bool isLoggedIn = false;
   String? phone;
   String? displayName;
+  String? profileEmail;
+  String? profileBirthDate;
+  int? _legacyProfileAge;
+  String authPasscode = defaultAuthPasscode;
   double walletBalance = 0;
 
   List<Subscription> subscriptions = [];
   List<WalletTransaction> transactions = [];
   List<AppNotification> appNotifications = [];
+  List<PurchasedReward> purchasedRewards = [];
+  List<ProfileFriendState> profileFriendStates = [];
   List<MerchantSubscription> merchantSubscriptions = [];
   List<SubscriptionCategory> categories = AppSnapshot.defaultCategories;
 
   UserSettings settings = UserSettings.defaults;
+
+  String get tariffPlan => settings.tariffPlan;
+
+  bool get canEditProfilePrivacy =>
+      settings.tariffPlan == 'pro' ||
+      settings.tariffPlan == 'premium' ||
+      settings.tariffPlan == 'business';
+
+  Future<void> updateTariffPlan(String plan) async {
+    final normalized = plan.trim().toLowerCase();
+    final next = settings.copyWith(tariffPlan: normalized);
+    if (next.tariffPlan == settings.tariffPlan) return;
+
+    settings = next;
+    await addAppNotification(
+      title: 'Тариф обновлён',
+      body: 'Активный тариф: ${_tariffTitle(settings.tariffPlan)}.',
+      type: 'tariff',
+      sourceKey: 'tariff_${settings.tariffPlan}_${DateTime.now().millisecondsSinceEpoch}',
+    );
+    _notifyDataChanged();
+    await _save();
+  }
+
+  String _tariffTitle(String plan) {
+    switch (plan) {
+      case 'pro':
+        return 'PRO';
+      case 'premium':
+        return 'Premium';
+      case 'business':
+        return 'Business';
+      case 'basic':
+      default:
+        return 'Базовый';
+    }
+  }
 
   bool _isAutoTopUpRunning = false;
 
@@ -64,6 +217,34 @@ class AppController extends ChangeNotifier {
   Color get accentColor => Color(settings.accentColorValue);
 
   Color get backgroundColor => Color(settings.backgroundColorValue);
+
+  int? get profileAge {
+    final birthDate = _parseProfileBirthDate(profileBirthDate);
+    if (birthDate == null) return _legacyProfileAge;
+    return _calculateAge(birthDate);
+  }
+
+  DateTime? get profileBirthDateValue => _parseProfileBirthDate(profileBirthDate);
+
+  DateTime? _parseProfileBirthDate(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+
+    return DateTime.tryParse(value);
+  }
+
+  int _calculateAge(DateTime birthDate) {
+    final now = DateTime.now();
+    var age = now.year - birthDate.year;
+
+    final hadBirthdayThisYear = now.month > birthDate.month ||
+        (now.month == birthDate.month && now.day >= birthDate.day);
+
+    if (!hadBirthdayThisYear) {
+      age--;
+    }
+
+    return age;
+  }
 
   Future<void> updateThemeMode(ThemeMode mode) async {
     settings = settings.copyWith(themeMode: mode.name);
@@ -100,7 +281,7 @@ class AppController extends ChangeNotifier {
     }
 
     displayName = nextDisplayName;
-    notifyListeners();
+    _notifyDataChanged();
 
     unawaited(_persistDisplayName(nextDisplayName));
     return Future.value();
@@ -117,33 +298,182 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<void> load() async {
-    final snapshot = await _storage.load();
+  Future<void> updateProfileDetails({
+    required String displayName,
+    required String profileEmail,
+    required String? profileBirthDate,
+    required String phone,
+  }) async {
+    final normalizedName = displayName.trim();
+    final normalizedEmail = profileEmail.trim();
+    final normalizedPhone = phone.trim();
 
-    seenOnboarding = snapshot.seenOnboarding;
-    isLoggedIn = snapshot.isLoggedIn;
-    phone = snapshot.phone;
-    displayName = snapshot.displayName;
-    walletBalance = snapshot.walletBalance;
-    subscriptions = snapshot.subscriptions;
-    transactions = snapshot.transactions.take(100).toList();
-    appNotifications = snapshot.appNotifications.take(100).toList();
-    merchantSubscriptions = snapshot.merchantSubscriptions;
-    categories = AppSnapshot.normalizedCategories(snapshot.categories);
-    settings = snapshot.settings;
+    this.displayName = normalizedName.isEmpty ? null : normalizedName;
+    this.profileEmail = normalizedEmail.isEmpty ? null : normalizedEmail;
+    this.profileBirthDate = profileBirthDate;
+    _legacyProfileAge = null;
+    this.phone = normalizedPhone.isEmpty ? null : normalizedPhone;
 
-    final balanceBeforeAutoTopUp = walletBalance;
-    checkAutoTopUpOnStart(addTransaction: true);
+    _notifyDataChanged();
+    await _save();
+  }
 
-    if (walletBalance != balanceBeforeAutoTopUp) {
-      await _save();
+  Future<bool> changeAuthPasscode({
+    required String currentPasscode,
+    required String newPasscode,
+  }) async {
+    final current = _normalizeAuthPasscode(currentPasscode);
+    final next = _normalizeAuthPasscode(newPasscode);
+
+    if (current != authPasscode || !_validAuthPasscode(next)) {
+      return false;
     }
 
-    await rescheduleNotifications();
-    await syncDueAppNotifications();
+    if (next == authPasscode) {
+      return true;
+    }
 
-    isReady = true;
-    _notifyAppShellAndListeners();
+    authPasscode = next;
+
+    await addAppNotification(
+      title: 'Код входа изменён',
+      body: 'Новый код входа сохранён для этого устройства.',
+      type: 'security',
+      sourceKey: 'security_passcode_${DateTime.now().millisecondsSinceEpoch}',
+    );
+
+    _notifyDataChanged();
+    await _save();
+
+    return true;
+  }
+
+  Future<void> updateTwoFactorEnabled(bool enabled) async {
+    if (settings.faceIdEnabled == enabled) return;
+
+    settings = settings.copyWith(faceIdEnabled: enabled);
+
+    await addAppNotification(
+      title: enabled
+          ? 'Двухфакторная защита включена'
+          : 'Двухфакторная защита выключена',
+      body: enabled
+          ? 'Дополнительная защита аккаунта активирована.'
+          : 'Дополнительная защита аккаунта отключена.',
+      type: 'security',
+      sourceKey: 'security_2fa_${DateTime.now().millisecondsSinceEpoch}',
+    );
+
+    _notifyDataChanged();
+    await _save();
+  }
+
+  String exportProfileDataJson() {
+    final data = <String, Object?>{
+      'profile': {
+        'displayName': displayName,
+        'email': profileEmail,
+        'phone': phone,
+        'birthDate': profileBirthDate,
+        'age': profileAge,
+      },
+      'privacy': {
+        'subscriptionsVisibility': settings.profileSubscriptionsVisibility,
+        'achievementsVisibility': settings.profileAchievementsVisibility,
+        'showPoints': settings.profileShowPoints,
+        'showChallenge': settings.profileShowChallenge,
+      },
+      'stats': {
+        'activeSubscriptions': activeSubscriptions.length,
+        'archivedSubscriptions': archivedSubscriptions.length,
+        'transactions': transactions.length,
+        'purchasedRewards': purchasedRewards.length,
+        'friends': profileFriendStates
+            .where((item) => item.relation == 'friend' && !item.isHidden)
+            .length,
+        'followers': profileFriendStates
+            .where((item) => item.relation == 'follower' && !item.isHidden)
+            .length,
+      },
+      'subscriptions': subscriptions.map((item) => item.toJson()).toList(),
+      'transactions': transactions.take(100).map((item) => item.toJson()).toList(),
+      'purchasedRewards':
+          purchasedRewards.map((item) => item.toJson()).toList(),
+      'friendStates':
+          profileFriendStates.map((item) => item.toJson()).toList(),
+      'notifications':
+          appNotifications.take(100).map((item) => item.toJson()).toList(),
+      'exportedAt': DateTime.now().toIso8601String(),
+    };
+
+    const encoder = JsonEncoder.withIndent('  ');
+    return encoder.convert(data);
+  }
+
+  String _normalizeAuthPasscode(String value) {
+    return value.replaceAll(RegExp(r'\D'), '');
+  }
+
+  bool _validAuthPasscode(String value) {
+    return RegExp(r'^\d{6}$').hasMatch(value);
+  }
+
+
+  Future<void> load() async {
+    var loadedSuccessfully = false;
+
+    try {
+      final snapshot = await _storage.load();
+
+      seenOnboarding = snapshot.seenOnboarding;
+      isLoggedIn = snapshot.isLoggedIn;
+      phone = snapshot.phone;
+      displayName = snapshot.displayName;
+      profileEmail = snapshot.profileEmail;
+      profileBirthDate = snapshot.profileBirthDate;
+      _legacyProfileAge = snapshot.profileBirthDate == null ? snapshot.profileAge : null;
+      authPasscode = _validAuthPasscode(snapshot.authPasscode)
+          ? snapshot.authPasscode
+          : defaultAuthPasscode;
+      walletBalance = snapshot.walletBalance;
+      subscriptions = snapshot.subscriptions;
+      transactions = snapshot.transactions.take(100).toList();
+      appNotifications = snapshot.appNotifications.take(100).toList();
+      purchasedRewards = snapshot.purchasedRewards;
+      profileFriendStates = snapshot.profileFriendStates;
+      merchantSubscriptions = snapshot.merchantSubscriptions;
+      categories = AppSnapshot.normalizedCategories(snapshot.categories);
+      settings = snapshot.settings;
+
+      _markDerivedDataDirty();
+
+      final autoTopUpApplied = _applyAutoTopUpIfNeeded(addTransaction: true);
+      if (autoTopUpApplied) {
+        _markDerivedDataDirty();
+        unawaited(_save());
+      }
+
+      loadedSuccessfully = true;
+    } catch (error, stackTrace) {
+      debugPrint('Ошибка загрузки приложения: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    } finally {
+      isReady = true;
+      _notifyAppShellAndListeners();
+    }
+
+    if (loadedSuccessfully) {
+      unawaited(_runStartupBackgroundTasks());
+    }
+  }
+
+  Future<void> _runStartupBackgroundTasks() async {
+    try {
+      await rescheduleNotifications();
+    } catch (error, stackTrace) {
+      debugPrint('Ошибка фонового обновления уведомлений: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
   }
 
   AppSnapshot get _snapshot => AppSnapshot(
@@ -151,24 +481,44 @@ class AppController extends ChangeNotifier {
         isLoggedIn: isLoggedIn,
         phone: phone,
         displayName: displayName,
+        profileEmail: profileEmail,
+        profileBirthDate: profileBirthDate,
+        profileAge: null,
+        authPasscode: authPasscode,
         walletBalance: walletBalance,
-        subscriptions: subscriptions,
-        transactions: transactions.take(100).toList(),
-        appNotifications: appNotifications.take(100).toList(),
-        merchantSubscriptions: merchantSubscriptions,
-        categories: categories,
+        subscriptions: List<Subscription>.of(subscriptions),
+        transactions: List<WalletTransaction>.of(transactions.take(100)),
+        appNotifications: List<AppNotification>.of(appNotifications.take(100)),
+        purchasedRewards: List<PurchasedReward>.of(purchasedRewards),
+        profileFriendStates: List<ProfileFriendState>.of(profileFriendStates),
+        merchantSubscriptions:
+            List<MerchantSubscription>.of(merchantSubscriptions),
+        categories: List<SubscriptionCategory>.of(categories),
         settings: settings,
       );
 
-  Future<void> _save() async {
+  Future<void> _save() {
+    transactions = transactions.take(100).toList();
+    appNotifications = appNotifications.take(100).toList();
+    _markDerivedDataDirty();
+
+    final snapshot = _snapshot;
+
+    _saveQueue = _saveQueue.then((_) => _persistSnapshot(snapshot));
+    return _saveQueue;
+  }
+
+  Future<void> _persistSnapshot(AppSnapshot snapshot) async {
     try {
-      transactions = transactions.take(100).toList();
-      appNotifications = appNotifications.take(100).toList();
-      await _storage.save(_snapshot);
+      await _storage.save(snapshot);
     } catch (error, stackTrace) {
       debugPrint('Ошибка сохранения данных приложения: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
+  }
+
+  Future<void> _waitForPendingSave() async {
+    await _saveQueue;
   }
 
   void _prependTransaction(WalletTransaction transaction) {
@@ -188,7 +538,7 @@ class AppController extends ChangeNotifier {
     String code, {
     String? displayName,
   }) async {
-    if (code.trim() != '123456') return false;
+    if (_normalizeAuthPasscode(code) != authPasscode) return false;
 
     final normalizedName = displayName?.trim();
 
@@ -212,17 +562,43 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  Future<void> loginWithSocial(String provider) async {
+    final normalizedProvider = provider.trim().isEmpty ? 'Соцсеть' : provider.trim();
+
+    phone = 'Вход через $normalizedProvider';
+    displayName ??= 'Пользователь';
+    isLoggedIn = true;
+    seenOnboarding = true;
+
+    if (subscriptions.isEmpty) {
+      _generateDemoData();
+    }
+
+    checkAutoTopUpOnStart();
+
+    _notifyAppShellAndListeners();
+    await _save();
+    await rescheduleNotifications();
+  }
+
   Future<void> logout() async {
+    await _waitForPendingSave();
     await _storage.clear();
 
     seenOnboarding = true;
     isLoggedIn = false;
     phone = null;
     displayName = null;
+    profileEmail = null;
+    profileBirthDate = null;
+    _legacyProfileAge = null;
+    authPasscode = defaultAuthPasscode;
     walletBalance = 0;
     subscriptions = [];
     transactions = [];
     appNotifications = [];
+    purchasedRewards = [];
+    profileFriendStates = [];
     merchantSubscriptions = [];
     categories = AppSnapshot.defaultCategories;
     settings = UserSettings.defaults;
@@ -331,64 +707,182 @@ class AppController extends ChangeNotifier {
     ];
   }
 
-  List<Subscription> get activeSubscriptions => subscriptions
-      .where((item) => item.isActive)
-      .toList()
-    ..sort((a, b) => a.nextPaymentDate.compareTo(b.nextPaymentDate));
+  List<Subscription> get activeSubscriptions {
+    _refreshDerivedDataIfNeeded();
+    return _activeSubscriptionsCache;
+  }
 
-  List<Subscription> get archivedSubscriptions => subscriptions
-      .where((item) => !item.isActive)
-      .toList()
-    ..sort((a, b) => a.title.compareTo(b.title));
+  List<Subscription> get archivedSubscriptions {
+    _refreshDerivedDataIfNeeded();
+    return _archivedSubscriptionsCache;
+  }
 
-  double get monthlyCost => activeSubscriptions.fold<double>(
-        0,
-        (sum, item) => sum + monthlyEquivalent(item.price, item.period),
-      );
+  double get monthlyCost {
+    _refreshDerivedDataIfNeeded();
+    return _monthlyCostCache;
+  }
 
-  double get yearlyCost => monthlyCost * 12;
+  double get yearlyCost {
+    _refreshDerivedDataIfNeeded();
+    return _yearlyCostCache;
+  }
 
   double get averageCheck {
-    final active = activeSubscriptions;
-    if (active.isEmpty) return 0;
-    return monthlyCost / active.length;
+    _refreshDerivedDataIfNeeded();
+    return _averageCheckCache;
   }
 
   double get monthsLeft {
-    if (monthlyCost <= 0) return 0;
-    return walletBalance / monthlyCost;
+    _refreshDerivedDataIfNeeded();
+    return _monthsLeftCache;
   }
 
   DateTime? get nextPaymentDate {
-    if (activeSubscriptions.isEmpty) return null;
-    return activeSubscriptions.first.nextPaymentDate;
+    _refreshDerivedDataIfNeeded();
+    return _nextPaymentDateCache;
   }
 
   List<Subscription> get upcomingSubscriptions {
-    return activeSubscriptions.take(4).toList();
+    _refreshDerivedDataIfNeeded();
+    return _upcomingSubscriptionsCache;
   }
 
   Map<String, double> get categoryStats {
-    final result = <String, double>{};
+    _refreshDerivedDataIfNeeded();
+    return _categoryStatsCache;
+  }
 
-    for (final item in activeSubscriptions) {
-      result[item.category] =
-          (result[item.category] ?? 0) + monthlyEquivalent(item.price, item.period);
-    }
+  List<WalletTransaction> get sortedTransactions {
+    _refreshDerivedDataIfNeeded();
+    return _sortedTransactionsCache;
+  }
 
-    return Map.fromEntries(
-      result.entries.toList()..sort((a, b) => b.value.compareTo(a.value)),
+  List<AppNotification> get sortedAppNotifications {
+    _refreshDerivedDataIfNeeded();
+    return _sortedAppNotificationsCache;
+  }
+
+  int get unreadNotificationCount {
+    _refreshDerivedDataIfNeeded();
+    return _unreadNotificationCountCache;
+  }
+
+  int get profileRewardSpentPoints {
+    return purchasedRewards.fold<int>(
+      0,
+      (sum, item) => sum + item.pointsCost,
     );
   }
 
-  List<WalletTransaction> get sortedTransactions => transactions.toList()
-    ..sort((a, b) => b.date.compareTo(a.date));
+  int purchasedRewardCount(String rewardId) {
+    return purchasedRewards.where((item) => item.rewardId == rewardId).length;
+  }
 
-  List<AppNotification> get sortedAppNotifications => appNotifications.toList()
-    ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-  int get unreadNotificationCount {
-    return appNotifications.where((item) => !item.isRead).length;
+  ProfileFriendState? profileFriendStateFor(String friendKey) {
+    final normalized = friendKey.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+
+    for (final item in profileFriendStates) {
+      if (item.friendKey.trim().toLowerCase() == normalized) return item;
+    }
+
+    return null;
+  }
+
+  Future<void> updateProfileFriendState({
+    required String friendKey,
+    required String relation,
+    bool? isHidden,
+    String? notificationTitle,
+    String? notificationBody,
+  }) async {
+    final normalizedKey = friendKey.trim();
+    if (normalizedKey.isEmpty) return;
+
+    final existing = profileFriendStateFor(normalizedKey);
+    final nextState = existing == null
+        ? ProfileFriendState(
+            friendKey: normalizedKey,
+            relation: relation,
+            isHidden: isHidden ?? false,
+            updatedAt: DateTime.now(),
+          )
+        : existing.copyWith(
+            relation: relation,
+            isHidden: isHidden ?? existing.isHidden,
+            updatedAt: DateTime.now(),
+          );
+
+    final nextStates = <ProfileFriendState>[
+      nextState,
+      ...profileFriendStates.where(
+        (item) => item.friendKey.trim().toLowerCase() !=
+            normalizedKey.toLowerCase(),
+      ),
+    ];
+
+    profileFriendStates = nextStates;
+
+    if (notificationTitle != null && notificationBody != null) {
+      appNotifications = [
+        AppNotification(
+          id: _id(),
+          title: notificationTitle,
+          body: notificationBody,
+          createdAt: DateTime.now(),
+          isRead: false,
+          type: 'friend',
+          sourceKey: 'friend_${normalizedKey}_${DateTime.now().millisecondsSinceEpoch}',
+        ),
+        ...appNotifications.take(99),
+      ];
+    }
+
+    _notifyDataChanged();
+    await _save();
+  }
+
+  Future<RewardPurchaseResult> purchaseProfileReward({
+    required String rewardId,
+    required String title,
+    required int pointsCost,
+    required int availablePoints,
+    required String activationCode,
+  }) async {
+    if (availablePoints < pointsCost) {
+      return RewardPurchaseResult.notEnoughPoints(
+        missingPoints: pointsCost - availablePoints,
+      );
+    }
+
+    final reward = PurchasedReward(
+      id: _id(),
+      rewardId: rewardId,
+      title: title,
+      pointsCost: pointsCost,
+      activationCode: activationCode,
+      purchasedAt: DateTime.now(),
+    );
+
+    purchasedRewards = [reward, ...purchasedRewards];
+    appNotifications = [
+      AppNotification(
+        id: _id(),
+        title: 'Награда куплена',
+        body: '$title за $pointsCost баллов',
+        createdAt: DateTime.now(),
+        isRead: false,
+        type: 'reward',
+        sourceKey: 'reward_${reward.id}',
+      ),
+      ...appNotifications.take(99),
+    ];
+
+    _notifyDataChanged();
+    await _save();
+
+    return RewardPurchaseResult.success(reward: reward);
   }
 
   Future<void> addAppNotification({
@@ -415,7 +909,7 @@ class AppController extends ChangeNotifier {
       ...appNotifications.take(99),
     ];
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
   }
 
@@ -426,7 +920,7 @@ class AppController extends ChangeNotifier {
         .map((item) => item.isRead ? item : item.copyWith(isRead: true))
         .toList();
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
   }
 
@@ -435,7 +929,7 @@ class AppController extends ChangeNotifier {
 
     appNotifications = [];
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
   }
 
@@ -446,6 +940,15 @@ class AppController extends ChangeNotifier {
     if (settings.notify7Days) enabledDays.add(7);
     if (settings.notify3Days) enabledDays.add(3);
     if (settings.notify1Day) enabledDays.add(1);
+    if (enabledDays.isEmpty) return;
+
+    final existingSourceKeys = appNotifications
+        .map((item) => item.sourceKey)
+        .whereType<String>()
+        .toSet();
+
+    final newNotifications = <AppNotification>[];
+    final now = DateTime.now();
 
     for (final sub in activeSubscriptions) {
       final days = daysUntil(sub.nextPaymentDate);
@@ -457,13 +960,31 @@ class AppController extends ChangeNotifier {
         sub.nextPaymentDate.day,
       ).toIso8601String();
 
-      await addAppNotification(
-        title: _reminderTitle(sub, days),
-        body: 'Списание ${formatDate(sub.nextPaymentDate)} на ${rub(sub.price)}',
-        type: 'subscription',
-        sourceKey: 'subscription_${sub.id}_${days}_$dateKey',
+      final sourceKey = 'subscription_${sub.id}_${days}_$dateKey';
+      if (!existingSourceKeys.add(sourceKey)) continue;
+
+      newNotifications.add(
+        AppNotification(
+          id: _id(),
+          title: _reminderTitle(sub, days),
+          body: 'Списание ${formatDate(sub.nextPaymentDate)} на ${rub(sub.price)}',
+          createdAt: now,
+          isRead: false,
+          type: 'subscription',
+          sourceKey: sourceKey,
+        ),
       );
     }
+
+    if (newNotifications.isEmpty) return;
+
+    appNotifications = [
+      ...newNotifications,
+      ...appNotifications,
+    ].take(100).toList();
+
+    _notifyDataChanged();
+    await _save();
   }
 
   String _reminderTitle(Subscription subscription, int daysBefore) {
@@ -473,7 +994,6 @@ class AppController extends ChangeNotifier {
 
     return '${subscription.title}: списание через $daysBefore дн.';
   }
-
 
   List<WalletTransaction> historyForPeriod(String period) {
     final now = DateTime.now();
@@ -492,17 +1012,21 @@ class AppController extends ChangeNotifier {
         break;
     }
 
-    return sortedTransactions.where((item) => item.date.isAfter(from)).toList();
+    return sortedTransactions.where((item) {
+      final isSubscriptionPayment =
+          item.type == 'subscription_paid' || item.type == 'payment';
+      return isSubscriptionPayment && item.date.isAfter(from);
+    }).toList();
   }
 
   double historyTotal(String period) {
     return historyForPeriod(period)
-        .where((item) => item.amount < 0)
         .fold<double>(0, (sum, item) => sum + item.amount.abs());
   }
 
   List<String> get categoryNames {
-    return categories.map((item) => item.name).toList();
+    _refreshDerivedDataIfNeeded();
+    return _categoryNamesCache;
   }
 
   SubscriptionCategory? categoryById(String id) {
@@ -577,8 +1101,8 @@ class AppController extends ChangeNotifier {
       return subscription;
     }).toList();
 
-    notifyListeners();
-    _save();
+    _notifyDataChanged();
+    unawaited(_save());
 
     return true;
   }
@@ -601,8 +1125,8 @@ class AppController extends ChangeNotifier {
       );
     }).toList();
 
-    notifyListeners();
-    _save();
+    _notifyDataChanged();
+    unawaited(_save());
 
     return true;
   }
@@ -675,7 +1199,7 @@ class AppController extends ChangeNotifier {
       ),
     ];
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
@@ -695,7 +1219,7 @@ class AppController extends ChangeNotifier {
         .map((item) => item.id == normalized.id ? normalized : item)
         .toList();
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
@@ -705,7 +1229,7 @@ class AppController extends ChangeNotifier {
         .map((item) => item.id == id ? item.copyWith(isActive: false) : item)
         .toList();
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
@@ -715,7 +1239,7 @@ class AppController extends ChangeNotifier {
         .map((item) => item.id == id ? item.copyWith(isActive: true) : item)
         .toList();
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
@@ -724,37 +1248,56 @@ class AppController extends ChangeNotifier {
     subscriptions = subscriptions.where((item) => item.id != id).toList();
     transactions = transactions.where((item) => item.subscriptionId != id).toList();
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
 
-  Future<void> markAsPaid(String id) async {
+  Future<PaidSubscriptionAction?> markAsPaid(String id) async {
     final index = subscriptions.indexWhere((item) => item.id == id);
-    if (index == -1) return;
+    if (index == -1) return null;
 
     final item = subscriptions[index];
-
-    walletBalance -= item.price;
+    final previousPaymentDate = item.nextPaymentDate;
+    final nextPaymentDate = addPeriod(item.nextPaymentDate, item.period);
+    final transactionId = _id();
 
     _prependTransaction(
       WalletTransaction(
-        id: _id(),
-        title: 'Оплата ${item.title}',
-        amount: -item.price,
+        id: transactionId,
+        title: '${item.title} оплачено',
+        amount: item.price,
         date: DateTime.now(),
-        type: 'payment',
+        type: 'subscription_paid',
         subscriptionId: item.id,
       ),
     );
 
-    subscriptions[index] = item.copyWith(
-      nextPaymentDate: addPeriod(item.nextPaymentDate, item.period),
+    subscriptions[index] = item.copyWith(nextPaymentDate: nextPaymentDate);
+
+    _notifyDataChanged();
+    await _save();
+    await rescheduleNotifications();
+
+    return PaidSubscriptionAction(
+      subscriptionId: item.id,
+      previousPaymentDate: previousPaymentDate,
+      nextPaymentDate: nextPaymentDate,
+      transactionId: transactionId,
     );
+  }
 
-    checkAutoTopUpOnStart(addTransaction: true);
+  Future<void> undoMarkedPayment(PaidSubscriptionAction action) async {
+    subscriptions = subscriptions.map((item) {
+      if (item.id != action.subscriptionId) return item;
+      return item.copyWith(nextPaymentDate: action.previousPaymentDate);
+    }).toList();
 
-    notifyListeners();
+    transactions = transactions
+        .where((item) => item.id != action.transactionId)
+        .toList();
+
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
@@ -774,7 +1317,7 @@ class AppController extends ChangeNotifier {
       ),
     );
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
   }
 
@@ -794,12 +1337,15 @@ class AppController extends ChangeNotifier {
 
     _applyAutoTopUpIfNeeded(addTransaction: true);
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
   }
 
   void checkAutoTopUpOnStart({bool addTransaction = false}) {
-    _applyAutoTopUpIfNeeded(addTransaction: addTransaction);
+    final applied = _applyAutoTopUpIfNeeded(addTransaction: addTransaction);
+    if (applied) {
+      _markDerivedDataDirty();
+    }
   }
 
   bool _applyAutoTopUpIfNeeded({required bool addTransaction}) {
@@ -850,7 +1396,7 @@ class AppController extends ChangeNotifier {
 
     NotificationService.setTimezone(settings.timezone);
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
     await rescheduleNotifications();
   }
@@ -913,7 +1459,7 @@ class AppController extends ChangeNotifier {
       ),
     ];
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
   }
 
@@ -937,7 +1483,7 @@ class AppController extends ChangeNotifier {
     walletBalance += item.earned;
     merchantSubscriptions[index] = item.copyWith(earned: 0);
 
-    notifyListeners();
+    _notifyDataChanged();
     await _save();
 
     return true;
