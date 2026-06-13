@@ -67,15 +67,11 @@ class ProfileScreen extends StatelessWidget {
         children: [
           _ProfileHeaderCard(profileName: profileName),
           const SizedBox(height: 14),
-          const _PrivacyCard(),
-          const SizedBox(height: 14),
           const _AchievementsPreviewCard(),
-          const SizedBox(height: 14),
-          const _FriendsPreviewCard(),
           const SizedBox(height: 14),
           const _GiftSubscriptionPreviewCard(),
           const SizedBox(height: 14),
-          const _ReferralPreviewCard(),
+          const _ProfileSubscriptionPostsPreviewCard(),
         ],
       ),
     );

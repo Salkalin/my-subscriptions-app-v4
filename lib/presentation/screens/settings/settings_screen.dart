@@ -13,9 +13,21 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
+enum _SettingsSection {
+  account,
+  appearance,
+  categories,
+  notifications,
+  security,
+  timezone,
+  systemNotifications,
+  language,
+}
+
 class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _nameController = TextEditingController();
   bool _isEditingName = false;
+  _SettingsSection? _activeSection;
 
   @override
   void dispose() {
@@ -27,12 +39,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
     final settings = app.settings;
+
+    if (_activeSection != null) {
+      return _buildSectionScaffold(context, app, settings, _activeSection!);
+    }
+
+    return _buildMainSettingsScreen(context, app, settings);
+  }
+
+  Widget _buildMainSettingsScreen(
+    BuildContext context,
+    dynamic app,
+    UserSettings settings,
+  ) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final displayName = app.displayName?.trim();
-    final profileName = displayName == null || displayName.isEmpty
-        ? 'Пользователь'
-        : displayName;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -46,15 +67,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Настройки приложения',
+                    'Настройки',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colorScheme.onSurface,
-                      fontSize: 20,
+                      fontSize: 28,
                       height: 1.08,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.35,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.65,
                     ),
                   ),
                 ),
@@ -63,185 +84,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 22),
             _SettingsCard(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _SettingsSectionTitle('Профиль'),
-                  const SizedBox(height: 14),
-                  if (_isEditingName)
-                    _NameEditContent(
-                      controller: _nameController,
-                      onCancel: _cancelNameEditing,
-                      onSave: () => _saveName(context),
-                    )
-                  else
-                    _SettingsActionRow(
-                      icon: Icons.person_rounded,
-                      title: profileName,
-                      subtitle: 'Имя отображается на главной странице',
-                      trailingIcon: Icons.edit_rounded,
-                      onTap: () {
-                        _nameController.text = displayName ?? '';
-                        setState(() => _isEditingName = true);
-                      },
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SettingsSectionTitle('Внешний вид'),
-                  const SizedBox(height: 14),
-                  _ThemeModeSelector(
-                    value: app.themeMode,
-                    onChanged: app.updateThemeMode,
+                  _SettingsActionRow(
+                    icon: Icons.person_rounded,
+                    title: 'Аккаунт',
+                    subtitle: 'Имя пользователя, профиль',
+                    onTap: () => _openSection(_SettingsSection.account),
                   ),
                   const _SettingsDivider(),
                   _SettingsActionRow(
                     icon: Icons.palette_outlined,
-                    title: 'Настройка темы',
-                    subtitle: 'Цвет иконок, кнопок и переключателей',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const ThemeSettingsScreen(),
-                      ),
-                    ),
+                    title: 'Внешний вид',
+                    subtitle: 'Тема, цвет, оформление',
+                    onTap: () => _openSection(_SettingsSection.appearance),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SettingsSectionTitle('Категории'),
-                  const SizedBox(height: 14),
+                  const _SettingsDivider(),
                   _SettingsActionRow(
                     icon: Icons.folder_rounded,
-                    title: 'Категории подписок',
-                    subtitle: '${app.categories.length} категорий',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CategoryManagerScreen(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SettingsSectionTitle('Уведомления'),
-                  const SizedBox(height: 14),
-                  _SettingsSwitchRow(
-                    title: 'За 7 дней',
-                    subtitle: '',
-                    value: settings.notify7Days,
-                    onChanged: (value) => _update(
-                      context,
-                      settings.copyWith(notify7Days: value),
-                    ),
+                    title: 'Категории',
+                    subtitle: 'Управление категориями подписок',
+                    onTap: () => _openSection(_SettingsSection.categories),
                   ),
                   const _SettingsDivider(),
-                  _SettingsSwitchRow(
-                    title: 'За 3 дня',
-                    subtitle: '',
-                    value: settings.notify3Days,
-                    onChanged: (value) => _update(
-                      context,
-                      settings.copyWith(notify3Days: value),
-                    ),
+                  _SettingsActionRow(
+                    icon: Icons.notifications_rounded,
+                    title: 'Уведомления',
+                    subtitle: 'Напоминания о списаниях',
+                    onTap: () => _openSection(_SettingsSection.notifications),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _SettingsCard(
+              child: Column(
+                children: [
+                  _SettingsActionRow(
+                    icon: Icons.lock_rounded,
+                    title: 'Безопасность',
+                    subtitle: 'Face ID и защита входа',
+                    onTap: () => _openSection(_SettingsSection.security),
                   ),
                   const _SettingsDivider(),
-                  _SettingsSwitchRow(
-                    title: 'За 1 день',
-                    subtitle: '',
-                    value: settings.notify1Day,
-                    onChanged: (value) => _update(
-                      context,
-                      settings.copyWith(notify1Day: value),
-                    ),
+                  _SettingsActionRow(
+                    icon: Icons.public_rounded,
+                    title: 'Часовой пояс',
+                    subtitle: settings.timezone,
+                    onTap: () => _openSection(_SettingsSection.timezone),
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SettingsSectionTitle('Безопасность'),
-                  const SizedBox(height: 14),
-                  _SettingsSwitchRow(
-                    title: 'Face ID',
-                    subtitle: 'Заглушка для MVP',
-                    value: settings.faceIdEnabled,
-                    onChanged: (value) => _update(
-                      context,
-                      settings.copyWith(faceIdEnabled: value),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SettingsSectionTitle('Часовой пояс'),
-                  const SizedBox(height: 14),
-                  _TimezoneSelector(
-                    value: settings.timezone,
-                    onChanged: (value) {
-                      if (value != null) {
-                        _update(context, settings.copyWith(timezone: value));
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _SettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _SettingsSectionTitle('Настоящие уведомления'),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Приложение будет планировать системные уведомления о будущих списаниях по выбранным срокам выше.',
-                    style: TextStyle(
-                      color: colorScheme.onSurface.withValues(alpha: 0.50),
-                      fontSize: 13.2,
-                      height: 1.24,
-                      fontWeight: FontWeight.w400,
-                      letterSpacing: -0.05,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _SettingsPrimaryButton(
-                    text: 'Включить и запланировать',
+                  const _SettingsDivider(),
+                  _SettingsActionRow(
                     icon: Icons.notifications_active_outlined,
-                    onPressed: () => _enableNotifications(context),
+                    title: 'Системные уведомления',
+                    subtitle: 'Планирование, тест и список',
+                    onTap: () => _openSection(_SettingsSection.systemNotifications),
                   ),
-                  const SizedBox(height: 10),
-                  _SettingsSecondaryButton(
-                    text: 'Отправить тест',
-                    icon: Icons.send_outlined,
-                    onPressed: () => _sendTestNotification(context),
-                  ),
-                  const SizedBox(height: 10),
-                  _SettingsSecondaryButton(
-                    text: 'Показать запланированные',
-                    icon: Icons.schedule_outlined,
-                    onPressed: () => _showPendingCount(context),
+                  const _SettingsDivider(),
+                  _SettingsActionRow(
+                    icon: Icons.language_rounded,
+                    title: 'Язык',
+                    subtitle: 'Русский',
+                    onTap: () => _openSection(_SettingsSection.language),
                   ),
                 ],
               ),
@@ -250,6 +153,352 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildSectionScaffold(
+    BuildContext context,
+    dynamic app,
+    UserSettings settings,
+    _SettingsSection section,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            Row(
+              children: [
+                _SettingsBackButton(onTap: _closeSection),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    _sectionTitle(section),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 24,
+                      height: 1.08,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.55,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            ..._sectionChildren(context, app, settings, section),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _sectionChildren(
+    BuildContext context,
+    dynamic app,
+    UserSettings settings,
+    _SettingsSection section,
+  ) {
+    switch (section) {
+      case _SettingsSection.account:
+        return _accountSection(context, app);
+      case _SettingsSection.appearance:
+        return _appearanceSection(context, app);
+      case _SettingsSection.categories:
+        return _categoriesSection(context, app);
+      case _SettingsSection.notifications:
+        return _notificationsSection(context, settings);
+      case _SettingsSection.security:
+        return _securitySection(context, settings);
+      case _SettingsSection.timezone:
+        return _timezoneSection(context, settings);
+      case _SettingsSection.systemNotifications:
+        return _systemNotificationsSection(context);
+      case _SettingsSection.language:
+        return _languageSection(context);
+    }
+  }
+
+  List<Widget> _accountSection(BuildContext context, dynamic app) {
+    final displayName = app.displayName?.trim();
+    final profileName = displayName == null || displayName.isEmpty
+        ? 'Пользователь'
+        : displayName;
+
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Профиль'),
+            const SizedBox(height: 14),
+            if (_isEditingName)
+              _NameEditContent(
+                controller: _nameController,
+                onCancel: _cancelNameEditing,
+                onSave: () => _saveName(context),
+              )
+            else
+              _SettingsActionRow(
+                icon: Icons.person_rounded,
+                title: profileName,
+                subtitle: 'Имя отображается на главной странице',
+                trailingIcon: Icons.edit_rounded,
+                onTap: () {
+                  _nameController.text = displayName ?? '';
+                  setState(() => _isEditingName = true);
+                },
+              ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _appearanceSection(BuildContext context, dynamic app) {
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Тема приложения'),
+            const SizedBox(height: 14),
+            _ThemeModeSelector(
+              value: app.themeMode,
+              onChanged: app.updateThemeMode,
+            ),
+            const _SettingsDivider(),
+            _SettingsActionRow(
+              icon: Icons.palette_outlined,
+              title: 'Настройка темы',
+              subtitle: 'Цвет иконок, кнопок и переключателей',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ThemeSettingsScreen(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _categoriesSection(BuildContext context, dynamic app) {
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Категории подписок'),
+            const SizedBox(height: 14),
+            _SettingsActionRow(
+              icon: Icons.folder_rounded,
+              title: 'Категории подписок',
+              subtitle: '${app.categories.length} категорий',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const CategoryManagerScreen(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _notificationsSection(
+    BuildContext context,
+    UserSettings settings,
+  ) {
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Напоминания о списаниях'),
+            const SizedBox(height: 14),
+            _SettingsSwitchRow(
+              title: 'За 7 дней',
+              subtitle: '',
+              value: settings.notify7Days,
+              onChanged: (value) => _update(
+                context,
+                settings.copyWith(notify7Days: value),
+              ),
+            ),
+            const _SettingsDivider(),
+            _SettingsSwitchRow(
+              title: 'За 3 дня',
+              subtitle: '',
+              value: settings.notify3Days,
+              onChanged: (value) => _update(
+                context,
+                settings.copyWith(notify3Days: value),
+              ),
+            ),
+            const _SettingsDivider(),
+            _SettingsSwitchRow(
+              title: 'За 1 день',
+              subtitle: '',
+              value: settings.notify1Day,
+              onChanged: (value) => _update(
+                context,
+                settings.copyWith(notify1Day: value),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _securitySection(BuildContext context, UserSettings settings) {
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Защита входа'),
+            const SizedBox(height: 14),
+            _SettingsSwitchRow(
+              title: 'Face ID',
+              subtitle: 'Заглушка для MVP',
+              value: settings.faceIdEnabled,
+              onChanged: (value) => _update(
+                context,
+                settings.copyWith(faceIdEnabled: value),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _timezoneSection(BuildContext context, UserSettings settings) {
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Регион и время'),
+            const SizedBox(height: 14),
+            _TimezoneSelector(
+              value: settings.timezone,
+              onChanged: (value) {
+                if (value != null) {
+                  _update(context, settings.copyWith(timezone: value));
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _systemNotificationsSection(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SettingsSectionTitle('Настоящие уведомления'),
+            const SizedBox(height: 12),
+            Text(
+              'Приложение будет планировать системные уведомления о будущих списаниях по выбранным срокам выше.',
+              style: TextStyle(
+                color: colorScheme.onSurface.withValues(alpha: 0.50),
+                fontSize: 13.2,
+                height: 1.24,
+                fontWeight: FontWeight.w400,
+                letterSpacing: -0.05,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _SettingsPrimaryButton(
+              text: 'Включить и запланировать',
+              icon: Icons.notifications_active_outlined,
+              onPressed: () => _enableNotifications(context),
+            ),
+            const SizedBox(height: 10),
+            _SettingsSecondaryButton(
+              text: 'Отправить тест',
+              icon: Icons.send_outlined,
+              onPressed: () => _sendTestNotification(context),
+            ),
+            const SizedBox(height: 10),
+            _SettingsSecondaryButton(
+              text: 'Показать запланированные',
+              icon: Icons.schedule_outlined,
+              onPressed: () => _showPendingCount(context),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _languageSection(BuildContext context) {
+    return [
+      _SettingsCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const [
+            _SettingsSectionTitle('Язык приложения'),
+            SizedBox(height: 14),
+            _SettingsInfoRow(
+              icon: Icons.language_rounded,
+              title: 'Русский',
+              subtitle: 'Текущий язык интерфейса',
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  String _sectionTitle(_SettingsSection section) {
+    switch (section) {
+      case _SettingsSection.account:
+        return 'Аккаунт';
+      case _SettingsSection.appearance:
+        return 'Внешний вид';
+      case _SettingsSection.categories:
+        return 'Категории';
+      case _SettingsSection.notifications:
+        return 'Уведомления';
+      case _SettingsSection.security:
+        return 'Безопасность';
+      case _SettingsSection.timezone:
+        return 'Часовой пояс';
+      case _SettingsSection.systemNotifications:
+        return 'Системные уведомления';
+      case _SettingsSection.language:
+        return 'Язык';
+    }
+  }
+
+  void _openSection(_SettingsSection section) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _activeSection = section);
+  }
+
+  void _closeSection() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _activeSection = null;
+      _isEditingName = false;
+    });
   }
 
   Future<void> _update(BuildContext context, UserSettings settings) async {
@@ -506,6 +755,76 @@ class _SettingsActionRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+class _SettingsInfoRow extends StatelessWidget {
+  const _SettingsInfoRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.50);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colorScheme.onSurface.withValues(alpha: 0.045),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: colorScheme.onSurface, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colorScheme.onSurface,
+                    fontSize: 15.8,
+                    height: 1.08,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: -0.18,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 13.2,
+                    height: 1.1,
+                    fontWeight: FontWeight.w400,
+                    letterSpacing: -0.05,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

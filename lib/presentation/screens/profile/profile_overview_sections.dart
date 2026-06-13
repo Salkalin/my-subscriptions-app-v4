@@ -551,26 +551,24 @@ class _PrivacyCard extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           _PrivacyDivider(color: colorScheme.onSurface.withValues(alpha: 0.10)),
-          _PrivacySwitch(
-            title: 'Показывать мои баллы',
-            subtitle: 'Видны другим в вашем профиле',
-            value: settings.profileShowPoints,
+          _PrivacySegment(
+            title: 'Кто видит мои баллы',
+            value: settings.profilePointsVisibility,
             onChanged: (value) => privacyAvailable
                 ? _updatePrivacySettings(
                     context,
-                    settings.copyWith(profileShowPoints: value),
+                    settings.copyWith(profilePointsVisibility: value),
                   )
                 : _showPrivacyTariffMessage(context),
           ),
-          _PrivacyDivider(color: colorScheme.onSurface.withValues(alpha: 0.10)),
-          _PrivacySwitch(
-            title: 'Прогресс челленджа',
-            subtitle: 'Друзья смогут видеть ваш прогресс',
-            value: settings.profileShowChallenge,
+          const SizedBox(height: 16),
+          _PrivacySegment(
+            title: 'Кто видит прогресс челленджа',
+            value: settings.profileChallengeVisibility,
             onChanged: (value) => privacyAvailable
                 ? _updatePrivacySettings(
                     context,
-                    settings.copyWith(profileShowChallenge: value),
+                    settings.copyWith(profileChallengeVisibility: value),
                   )
                 : _showPrivacyTariffMessage(context),
           ),
@@ -903,34 +901,6 @@ class _FriendsPreviewCard extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _FriendsPreviewActionButton(
-                  icon: Icons.search_rounded,
-                  label: 'Поиск',
-                  foregroundColor: Theme.of(context).brightness == Brightness.dark
-                      ? Theme.of(context).colorScheme.surface
-                      : Theme.of(context).colorScheme.onSurface,
-                  backgroundColor: Colors.white,
-                  borderColor: Theme.of(context).colorScheme.outline.withValues(alpha: 0.18),
-                  onTap: () => _open(context, const _FriendsScreen(showSearch: true)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _FriendsPreviewActionButton(
-                  icon: Icons.reply_rounded,
-                  label: 'Пригласить',
-                  foregroundColor: accent,
-                  backgroundColor: accent.withValues(alpha: 0.12),
-                  borderColor: Colors.transparent,
-                  onTap: () => _open(context, const _ReferralProgramScreen()),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -1070,36 +1040,15 @@ class _GiftSubscriptionPreviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Подарить подписку',
-                  style: TextStyle(
-                    color: colorScheme.onSurface,
-                    fontSize: 17.5,
-                    height: 1.08,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.35,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => _open(context, const _GiftSubscriptionScreen()),
-                style: TextButton.styleFrom(
-                  foregroundColor: colorScheme.primary,
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(54, 28),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  textStyle: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.1,
-                  ),
-                ),
-                child: const Text('Открыть'),
-              ),
-            ],
+          Text(
+            'Подарить подписку',
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: 17.5,
+              height: 1.08,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.35,
+            ),
           ),
           const SizedBox(height: 11),
           RichText(
@@ -1113,7 +1062,7 @@ class _GiftSubscriptionPreviewCard extends StatelessWidget {
               ),
               children: [
                 const TextSpan(
-                  text: 'Оплатите месяц любимого сервиса для друга — отличный способ поздравить и заработать ',
+                  text: 'Подарите нашу подписку другу — отличный способ поздравить и заработать ',
                 ),
                 TextSpan(
                   text: '+50 баллов',
@@ -1127,40 +1076,41 @@ class _GiftSubscriptionPreviewCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: _GiftServicePreviewItem(
-                  label: 'Spotify',
-                  icon: Icons.music_note_rounded,
-                  backgroundColor: Color(0xFF10B981),
-                  endColor: Color(0xFF047857),
+                  label: 'Pro',
+                  icon: Icons.rocket_launch_rounded,
+                  backgroundColor: Color(0xFFFB923C),
+                  endColor: Color(0xFFF97316),
                   foregroundColor: Colors.white,
                 ),
               ),
               Expanded(
                 child: _GiftServicePreviewItem(
-                  label: 'Netflix',
-                  icon: Icons.movie_creation_rounded,
-                  backgroundColor: Color(0xFFE4483C),
-                  endColor: Color(0xFFC9342B),
+                  label: 'Premium',
+                  icon: Icons.workspace_premium_rounded,
+                  backgroundColor: Color(0xFF7C3AED),
+                  endColor: Color(0xFF5B21B6),
                   foregroundColor: Colors.white,
                 ),
               ),
               Expanded(
                 child: _GiftServicePreviewItem(
-                  label: 'YouTube',
-                  icon: Icons.smart_display_rounded,
-                  backgroundColor: Color(0xFFE4483C),
-                  endColor: Color(0xFFC9342B),
+                  label: 'Author',
+                  icon: Icons.auto_awesome_rounded,
+                  backgroundColor: Color(0xFF0EA5A4),
+                  endColor: Color(0xFF0F766E),
                   foregroundColor: Colors.white,
                 ),
               ),
               Expanded(
                 child: _GiftServicePreviewItem(
-                  label: 'Все',
+                  label: 'Открыть',
                   icon: Icons.more_horiz_rounded,
                   backgroundColor: Color(0xFFF6F3EE),
                   foregroundColor: Color(0xFF6B6760),
+                  onTap: () => _open(context, const _GiftSubscriptionScreen()),
                 ),
               ),
             ],
@@ -1182,6 +1132,7 @@ class _GiftServicePreviewItem extends StatelessWidget {
     required this.backgroundColor,
     required this.foregroundColor,
     this.endColor,
+    this.onTap,
   });
 
   final String label;
@@ -1189,10 +1140,11 @@ class _GiftServicePreviewItem extends StatelessWidget {
   final Color backgroundColor;
   final Color foregroundColor;
   final Color? endColor;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
@@ -1227,6 +1179,19 @@ class _GiftServicePreviewItem extends StatelessWidget {
           ),
         ),
       ],
+    );
+
+    if (onTap == null) {
+      return content;
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: content,
+      ),
     );
   }
 }
@@ -1271,6 +1236,220 @@ class _GiftPreviewButton extends StatelessWidget {
   }
 }
 
+
+class _ProfileSubscriptionPostsPreviewCard extends StatelessWidget {
+  const _ProfileSubscriptionPostsPreviewCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.58);
+
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 6),
+      borderRadius: 22,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Мнения о подписках',
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: 17.5,
+              height: 1.08,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.35,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            'Посты пользователей о сервисах и личном опыте',
+            style: TextStyle(
+              color: muted,
+              fontSize: 13.5,
+              height: 1.22,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.12,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const _ProfileSubscriptionPostItem(
+            initials: 'МС',
+            author: 'Мария Соколова',
+            service: 'Netflix',
+            text: 'Оставила только общий тариф. Для семьи оказалось выгоднее, чем платить за несколько отдельных подписок.',
+            likes: 24,
+            comments: 6,
+          ),
+          const _ProfileSubscriptionPostItem(
+            initials: 'ИП',
+            author: 'Иван Петров',
+            service: 'Spotify Premium',
+            text: 'Перешёл на Family и заметно снизил расходы. Теперь эта подписка реально окупается.',
+            likes: 18,
+            comments: 3,
+          ),
+          const _ProfileSubscriptionPostItem(
+            initials: 'АК',
+            author: 'Анна К.',
+            service: 'ChatGPT',
+            text: 'Использую почти каждый день для работы, поэтому годовой тариф выглядит самым разумным вариантом.',
+            likes: 31,
+            comments: 9,
+            showDivider: false,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileSubscriptionPostItem extends StatelessWidget {
+  const _ProfileSubscriptionPostItem({
+    required this.initials,
+    required this.author,
+    required this.service,
+    required this.text,
+    required this.likes,
+    required this.comments,
+    this.showDivider = true,
+  });
+
+  final String initials;
+  final String author;
+  final String service;
+  final String text;
+  final int likes;
+  final int comments;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.56);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    color: colorScheme.primary,
+                    fontSize: 14,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            author,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 14.5,
+                              height: 1.05,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            service,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colorScheme.primary,
+                              fontSize: 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.08,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      text,
+                      style: TextStyle(
+                        color: colorScheme.onSurface.withValues(alpha: 0.72),
+                        fontSize: 13.5,
+                        height: 1.28,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(Icons.favorite_border_rounded, size: 17, color: muted),
+                        const SizedBox(width: 5),
+                        Text(
+                          likes.toString(),
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Icon(Icons.mode_comment_outlined, size: 16, color: muted),
+                        const SizedBox(width: 5),
+                        Text(
+                          comments.toString(),
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.48),
+          ),
+      ],
+    );
+  }
+}
+
 class _ReferralPreviewCard extends StatelessWidget {
   const _ReferralPreviewCard();
 
@@ -1279,39 +1458,128 @@ class _ReferralPreviewCard extends StatelessWidget {
     final app = AppStateScope.of(context);
     final referral = _buildReferralProgramStats(app);
     final colorScheme = Theme.of(context).colorScheme;
+    final accent = colorScheme.primary;
 
-    return AppCard(
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 16),
-      borderRadius: 22,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Реферальная программа',
-            style: TextStyle(
-              color: colorScheme.onSurface,
-              fontSize: 17.5,
-              height: 1.08,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.35,
-            ),
-          ),
-          const SizedBox(height: 16),
-          _ReferralPreviewCodeBox(
-            code: referral.code,
-            onTap: () => _copyReferralCode(context, referral.code),
-          ),
-          const SizedBox(height: 14),
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+          borderRadius: 22,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _ReferralPreviewStat(value: referral.invitedCount.toString(), label: 'приглашено')),
-              const SizedBox(width: 9),
-              Expanded(child: _ReferralPreviewStat(value: referral.paidCount.toString(), label: 'платящих')),
-              const SizedBox(width: 9),
-              Expanded(child: _ReferralPreviewStat(value: referral.bonusPoints.toString(), label: 'бонусов')),
+              Icon(
+                Icons.redeem_rounded,
+                color: accent,
+                size: 42,
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Приглашайте друзей',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colorScheme.onSurface,
+                  fontSize: 19,
+                  height: 1.08,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.35,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Получайте 100 баллов за каждого друга, который установит SubHub и оформит подписку',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: colorScheme.onSurface.withValues(alpha: 0.56),
+                  fontSize: 13.5,
+                  height: 1.28,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: -0.08,
+                ),
+              ),
+              const SizedBox(height: 18),
+              _ReferralPreviewCodeBox(
+                code: referral.code,
+                onTap: () => _copyReferralCode(context, referral.code),
+              ),
+              const SizedBox(height: 14),
+              _ReferralPreviewShareButton(
+                onTap: () => _copyReferralInvite(context, referral.inviteText),
+              ),
             ],
           ),
-        ],
+        ),
+        const SizedBox(height: 12),
+        AppCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          borderRadius: 20,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Статистика',
+                style: TextStyle(
+                  color: colorScheme.onSurface.withValues(alpha: 0.56),
+                  fontSize: 15.5,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(child: _ReferralPreviewStat(value: referral.invitedCount.toString(), label: 'приглашено')),
+                  const SizedBox(width: 9),
+                  Expanded(child: _ReferralPreviewStat(value: referral.paidCount.toString(), label: 'платящих')),
+                  const SizedBox(width: 9),
+                  Expanded(child: _ReferralPreviewStat(value: referral.bonusPoints.toString(), label: 'бонусов')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ReferralPreviewShareButton extends StatelessWidget {
+  const _ReferralPreviewShareButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFF14120F),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.share_rounded, color: Colors.white, size: 19),
+            SizedBox(width: 10),
+            Text(
+              'Поделиться ссылкой',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 14.5,
+                height: 1,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.15,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -12,7 +12,6 @@ import '../../../data/models/app_models.dart';
 import '../../providers/app_state_scope.dart';
 import '../calendar/calendar_screen.dart';
 import '../history/history_screen.dart';
-import '../analytics/analytics_screen.dart';
 import '../subscriptions/subscriptions_screen.dart';
 import 'category_manager_screen.dart';
 
@@ -54,32 +53,12 @@ class DashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 14),
 
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoCard(
-                    icon: Icons.account_balance_wallet,
-                    title: 'Кошелёк',
-                    value: rub(app.walletBalance),
-                    subtitle: null,
-                    onTap: onOpenWallet,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MarketCard(
-                    monthlyCost: app.monthlyCost,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AnalyticsScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            _DashboardFeatureGrid(
+              onOpenHomeTab: onOpenHomeTab,
+              onAddSubscription: onAddSubscription,
             ),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: 15),
 
             Row(
               children: [
@@ -98,13 +77,9 @@ class DashboardScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _QuickActionCard(
-                    icon: Icons.calendar_month,
-                    label: 'Календарь',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CalendarScreen(),
-                      ),
-                    ),
+                    icon: Icons.account_balance_wallet_rounded,
+                    label: 'Кошелёк',
+                    onTap: onOpenWallet ?? () {},
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -132,13 +107,6 @@ class DashboardScreen extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-
-            const SizedBox(height: 15),
-
-            _DashboardFeatureGrid(
-              onOpenHomeTab: onOpenHomeTab,
-              onAddSubscription: onAddSubscription,
             ),
 
             const SizedBox(height: 26),
@@ -913,169 +881,6 @@ class _BudgetMetric extends StatelessWidget {
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-    this.subtitle,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String value;
-  final String? subtitle;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        height: 108,
-        padding: const EdgeInsets.all(14),
-        decoration: _dashboardCardDecoration(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: _dashboardMuted(context)),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _inter(
-                      color: _dashboardMuted(context),
-                      fontSize: 11.5,
-                      height: 1,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                if (onTap != null)
-                  Icon(
-                    Icons.chevron_right,
-                    size: 17,
-                    color: _dashboardMuted(context),
-                  ),
-              ],
-            ),
-            const Spacer(),
-            Text(
-              value,
-              style: _inter(
-                color: _dashboardText(context),
-                fontSize: 20,
-                height: 1,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-              ),
-            ),
-            if (subtitle != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                subtitle!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: _inter(
-                  color: _dashboardMuted(context),
-                  fontSize: 11.5,
-                  height: 1,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MarketCard extends StatelessWidget {
-  const _MarketCard({
-    required this.monthlyCost,
-    required this.onTap,
-  });
-
-  final double monthlyCost;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        height: 108,
-        padding: const EdgeInsets.all(14),
-        decoration: _dashboardCardDecoration(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.show_chart,
-                  size: 16,
-                  color: _dashboardMuted(context),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    'Аналитика',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _inter(
-                      color: _dashboardMuted(context),
-                      fontSize: 11.5,
-                      height: 1,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  size: 17,
-                  color: _dashboardMuted(context),
-                ),
-              ],
-            ),
-            const Spacer(),
-            Text(
-              rub(monthlyCost),
-              style: _inter(
-                color: _dashboardText(context),
-                fontSize: 20,
-                height: 1,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.2,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Расходы и сценарии',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _inter(
-                color: _dashboardMuted(context),
-                fontSize: 11.5,
-                height: 1,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _QuickActionCard extends StatelessWidget {
   const _QuickActionCard({
     required this.icon,
@@ -1164,38 +969,6 @@ class _DashboardFeatureGrid extends StatelessWidget {
       detailMeta: '+12% к апрелю · 20 подписок',
     ),
     _DashboardFeatureItem(
-      icon: Icons.lightbulb_rounded,
-      iconColor: Color(0xFFFFB21A),
-      badge: '7 советов',
-      title: 'Рекомендации',
-      subtitle: 'Экономия 3 240 ₽/мес',
-      detailTitle: 'Рекомендации',
-      detailSubtitle: 'AI нашёл способы снизить траты без потери важных сервисов.',
-      detailValue: '3 240 ₽/мес',
-      detailMeta: '7 рекомендаций к просмотру',
-    ),
-    _DashboardFeatureItem(
-      icon: Icons.auto_fix_high_rounded,
-      iconColor: Color(0xFF8B5CF6),
-      badge: 'AI',
-      title: 'AI-оптимизация',
-      subtitle: 'Найдено 47 280 ₽/год',
-      detailTitle: 'AI-оптимизация',
-      detailSubtitle: 'Подбор оптимального набора подписок и тарифов.',
-      detailValue: '47 280 ₽/год',
-      detailMeta: 'потенциальная экономия',
-    ),
-    _DashboardFeatureItem(
-      icon: Icons.science_rounded,
-      iconColor: Color(0xFF1DB954),
-      title: 'Сценарии',
-      subtitle: 'What-if\nмоделирование',
-      detailTitle: 'Сценарии',
-      detailSubtitle: 'Моделирование изменений бюджета при отмене или замене подписок.',
-      detailValue: '−2 970 ₽',
-      detailMeta: 'примерный эффект сценария',
-    ),
-    _DashboardFeatureItem(
       icon: Icons.calendar_month_rounded,
       iconColor: Color(0xFFFF6A1A),
       title: 'Календарь',
@@ -1206,40 +979,28 @@ class _DashboardFeatureGrid extends StatelessWidget {
       detailMeta: 'на этой неделе',
     ),
     _DashboardFeatureItem(
-      icon: Icons.balance_rounded,
-      iconColor: Color(0xFF202124),
-      badge: '3 дела',
-      badgeColor: Color(0xFFE94343),
-      title: 'Юр. ассистент',
-      subtitle: '94% побед',
-      detailTitle: 'Юр. ассистент',
-      detailSubtitle: 'Помощь в возвратах, отменах и спорных списаниях.',
-      detailValue: '94%',
-      detailMeta: 'успешных обращений',
-    ),
-    _DashboardFeatureItem(
-      icon: Icons.public_rounded,
-      iconColor: Color(0xFF1E8EF6),
-      title: 'Индекс нагрузки',
-      subtitle: '127% от среднего',
-      detailTitle: 'Индекс нагрузки',
-      detailSubtitle: 'Сравнение ваших подписок со средним уровнем нагрузки.',
-      detailValue: '127%',
-      detailMeta: 'от среднего значения',
+      icon: Icons.auto_fix_high_rounded,
+      iconColor: Color(0xFF8B5CF6),
+      badge: 'AI',
+      title: 'AI-Оптимизация',
+      subtitle: 'Найдено 47 280 ₽/год',
+      detailTitle: 'AI-оптимизация',
+      detailSubtitle: 'Подбор оптимального набора подписок и тарифов.',
+      detailValue: '47 280 ₽/год',
+      detailMeta: 'потенциальная экономия',
     ),
     _DashboardFeatureItem(
       icon: Icons.psychology_rounded,
       iconColor: Color(0xFFC65BDC),
       badge: 'Бета',
-      title: 'AI-инсайты',
+      title: 'AI-инсайды',
       subtitle: 'Корреляции и\nпсихопрофиль',
-      detailTitle: 'AI-инсайты',
+      detailTitle: 'AI-инсайды',
       detailSubtitle: 'Корреляции, привычки и скрытые паттерны в подписках.',
       detailValue: 'Бета',
       detailMeta: 'раздел в разработке',
     ),
   ];
-
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
@@ -1259,7 +1020,9 @@ class _DashboardFeatureGrid extends StatelessWidget {
           onTap: () {
             final normalizedTitle = item.title.toLowerCase();
             final normalizedDetailTitle = item.detailTitle.toLowerCase();
-            final isAiInsights = normalizedTitle.contains('инсайт') ||
+            final isAiInsights = normalizedTitle.contains('инсайд') ||
+                normalizedTitle.contains('инсайт') ||
+                normalizedDetailTitle.contains('инсайд') ||
                 normalizedDetailTitle.contains('инсайт') ||
                 normalizedTitle.contains('insight') ||
                 normalizedDetailTitle.contains('insight');
@@ -1620,7 +1383,9 @@ class _DashboardFeatureDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final normalizedTitle = item.title.toLowerCase();
     final normalizedDetailTitle = item.detailTitle.toLowerCase();
-    final isAiInsights = normalizedTitle.contains('инсайт') ||
+    final isAiInsights = normalizedTitle.contains('инсайд') ||
+        normalizedTitle.contains('инсайт') ||
+        normalizedDetailTitle.contains('инсайд') ||
         normalizedDetailTitle.contains('инсайт') ||
         normalizedTitle.contains('insight') ||
         normalizedDetailTitle.contains('insight');
@@ -1663,10 +1428,7 @@ class _DashboardFeatureDetailScreen extends StatelessWidget {
       );
     }
     if (item.detailTitle == 'Календарь') {
-      return _CalendarDashboardDetailScreen(
-        onOpenHomeTab: onOpenHomeTab,
-        onAddSubscription: onAddSubscription,
-      );
+      return const CalendarScreen();
     }
     if (item.detailTitle == 'Индекс нагрузки') {
       return _LoadIndexDashboardDetailScreen(
@@ -1825,12 +1587,16 @@ class _DashboardAiInsightsFullScreen extends StatelessWidget {
               _AiInsightsHeader(),
               SizedBox(height: 22),
               _AiInsightsPsychotypeCard(),
-              SizedBox(height: 14),
+              SizedBox(height: 18),
+              _LoadIndexCompareCard(),
+              SizedBox(height: 18),
               _AiInsightsMetricGrid(),
               SizedBox(height: 14),
               _AiInsightsImpulsivityCard(),
               SizedBox(height: 18),
               _AiInsightsHiddenCorrelationsSection(),
+              SizedBox(height: 18),
+              _LoadIndexInsightCards(),
             ],
           ),
         ),
@@ -1862,7 +1628,7 @@ class _AiInsightsHeader extends StatelessWidget {
               ),
             ),
             Text(
-              'AI-инсайты',
+              'AI-инсайды',
               style: _inter(
                 color: _dashboardText(context),
                 fontSize: 25,
@@ -1889,20 +1655,38 @@ class _AiInsightsHeader extends StatelessWidget {
   }
 }
 
+class _AiInsightsLoadIndexSection extends StatelessWidget {
+  const _AiInsightsLoadIndexSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _LoadIndexHeroCard(),
+        const SizedBox(height: 24),
+        const _LoadIndexCompareCard(),
+        const SizedBox(height: 18),
+        const _LoadIndexInsightCards(),
+      ],
+    );
+  }
+}
+
 class _AiInsightsPsychotypeCard extends StatelessWidget {
   const _AiInsightsPsychotypeCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 104,
+      width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFF2C236E),
+        color: const Color(0xFF151821),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
+            color: Colors.black.withValues(alpha: 0.11),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
@@ -1911,103 +1695,184 @@ class _AiInsightsPsychotypeCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            right: -42,
-            top: -36,
+            right: -36,
+            top: -42,
             child: Container(
-              width: 126,
-              height: 126,
+              width: 154,
+              height: 154,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.08),
+                color: const Color(0xFF8B5CF6).withValues(alpha: 0.13),
                 shape: BoxShape.circle,
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 62,
-                  height: 62,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF9A6BFF),
-                    shape: BoxShape.circle,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF8B5CF6),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Center(
-                    child: Text(
-                      'IE',
-                      style: _inter(
-                        color: Colors.white,
-                        fontSize: 22,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.3,
-                      ),
+                  child: Text(
+                    'ПСИХОТИП',
+                    style: _inter(
+                      color: Colors.white,
+                      fontSize: 11.2,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.35,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.psychology_rounded,
-                              size: 13,
-                              color: const Color(0xFFB79DFF).withValues(alpha: 0.95),
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              'ПСИХОТИП',
-                              style: _inter(
-                                color: const Color(0xFFC3B1FF),
-                                fontSize: 10.8,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8B5CF6),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      const SizedBox(height: 7),
-                      Text(
-                        'Импульсивный эксплорер',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Text(
+                        'IE',
                         style: _inter(
                           color: Colors.white,
-                          fontSize: 16.5,
-                          height: 1.05,
+                          fontSize: 22,
+                          height: 1,
                           fontWeight: FontWeight.w800,
-                          letterSpacing: -0.25,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '287 событий проанализировано',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _inter(
-                          color: Colors.white.withValues(alpha: 0.76),
-                          fontSize: 12.2,
-                          height: 1.1,
-                          fontWeight: FontWeight.w500,
-                          letterSpacing: -0.05,
-                        ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Импульсивный\nэксплорер',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: _inter(
+                              color: Colors.white,
+                              fontSize: 23,
+                              height: 0.96,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.45,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.flash_on_rounded,
+                                color: Color(0xFFFF8A00),
+                                size: 14,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  '287 событий проанализировано',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: _inter(
+                                    color: Colors.white.withValues(alpha: 0.62),
+                                    fontSize: 12.4,
+                                    height: 1,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.04,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 22),
+                Container(
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.08),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.flash_on_rounded,
+                                color: Color(0xFFFF8A00),
+                                size: 18,
+                              ),
+                              const SizedBox(width: 7),
+                              Text(
+                                'Индекс нагрузки',
+                                style: _inter(
+                                  color: Colors.white,
+                                  fontSize: 15.5,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.10,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            'Москва · М · 30–35 лет\nот среднего по вашему сегменту',
+                            style: _inter(
+                              color: Colors.white.withValues(alpha: 0.54),
+                              fontSize: 11.8,
+                              height: 1.18,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: -0.02,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '127%',
+                          style: _inter(
+                            color: const Color(0xFFFF8A1C),
+                            fontSize: 41,
+                            height: 0.92,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'нагрузка',
+                          style: _inter(
+                            color: const Color(0xFFFF8A1C),
+                            fontSize: 12.6,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.05,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -3930,6 +3795,149 @@ class _ScenariosDashboardDetailScreen extends StatelessWidget {
   }
 }
 
+class _ScenarioSummaryCard extends StatelessWidget {
+  const _ScenarioSummaryCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141822),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.science_rounded, color: Color(0xFF22C55E), size: 19),
+              const SizedBox(width: 10),
+              Text(
+                'Сценарии',
+                style: _inter(
+                  color: Colors.white,
+                  fontSize: 19,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.18,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'What-if моделирование изменений бюджета',
+            style: _inter(
+              color: Colors.white.withValues(alpha: 0.60),
+              fontSize: 13.5,
+              height: 1.2,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.06,
+            ),
+          ),
+          const SizedBox(height: 15),
+          const Row(
+            children: [
+              Expanded(
+                child: _ScenarioSummaryValueCard(
+                  header: 'СЕЙЧАС В МЕСЯЦ',
+                  value: '12 480 ₽',
+                  subtitle: '',
+                  accent: false,
+                ),
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: _ScenarioSummaryValueCard(
+                  header: 'В СЦЕНАРИИ',
+                  value: '9 510 ₽',
+                  subtitle: '−2 970 ₽',
+                  accent: true,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScenarioSummaryValueCard extends StatelessWidget {
+  const _ScenarioSummaryValueCard({
+    required this.header,
+    required this.value,
+    required this.subtitle,
+    required this.accent,
+  });
+
+  final String header;
+  final String value;
+  final String subtitle;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = accent ? const Color(0xFF32D46A) : const Color(0xFF1C2230);
+    final primary = accent ? const Color(0xFF08130C) : Colors.white;
+    final secondary = accent ? const Color(0xFF0E5D27) : Colors.white.withValues(alpha: 0.58);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 13, 14, 14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            header,
+            style: _inter(
+              color: secondary,
+              fontSize: 11.4,
+              height: 1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.65,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            value,
+            style: _inter(
+              color: primary,
+              fontSize: 17.8,
+              height: 1,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.18,
+            ),
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: _inter(
+                color: secondary,
+                fontSize: 13.0,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.05,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _ScenarioTotalsRow extends StatelessWidget {
   const _ScenarioTotalsRow();
 
@@ -3955,6 +3963,127 @@ class _ScenarioTotalsRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _RecommendationSummaryCard extends StatelessWidget {
+  const _RecommendationSummaryCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141822),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Рекомендации',
+            style: _inter(
+              color: Colors.white,
+              fontSize: 20,
+              height: 1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.18,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Экономия 3 240 ₽/мес · 38 880 ₽/год',
+            style: _inter(
+              color: Colors.white.withValues(alpha: 0.60),
+              fontSize: 13.5,
+              height: 1.2,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.06,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFC82C),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(Icons.warning_amber_rounded, color: Color(0xFF171717), size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Бюджет превышен',
+                      style: _inter(
+                        color: Colors.white,
+                        fontSize: 15.6,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.10,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '12 480 / 12 000 ₽',
+                      style: _inter(
+                        color: Colors.white.withValues(alpha: 0.58),
+                        fontSize: 13.0,
+                        height: 1,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.04,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '104%',
+                style: _inter(
+                  color: const Color(0xFFFF6464),
+                  fontSize: 18,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              height: 6,
+              color: const Color(0xFF36222A),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFFF5A72), Color(0xFFFFA24A)],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -4849,6 +4978,74 @@ class _DeadSubscriptionsSection extends StatelessWidget {
   }
 }
 
+
+class _AiOptimizationMergedSectionTitle extends StatelessWidget {
+  const _AiOptimizationMergedSectionTitle({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.iconColor,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Icon(
+            icon,
+            color: iconColor,
+            size: 21,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: _inter(
+                  color: _dashboardText(context),
+                  fontSize: 19,
+                  height: 1.05,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.24,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: _inter(
+                  color: _dashboardMuted(context),
+                  fontSize: 13.2,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.04,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _AiOptimizationDashboardDetailScreen extends StatelessWidget {
   const _AiOptimizationDashboardDetailScreen({
     required this.onOpenHomeTab,
@@ -4913,9 +5110,37 @@ class _AiOptimizationDashboardDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const _AiOptimizationHeroCard(),
             const SizedBox(height: 24),
+            const _ScenarioSummaryCard(),
+            const SizedBox(height: 12),
+            const _RecommendationSummaryCard(),
+            const SizedBox(height: 24),
             const _AiOptimizationCategoriesCard(),
             const SizedBox(height: 24),
             const _AiOptimizationPlanCard(),
+            const SizedBox(height: 24),
+            const _ScenarioPortfolioCard(),
+            const SizedBox(height: 12),
+            const _ScenarioForecastCard(),
+            const SizedBox(height: 24),
+            const _RecommendationActionCard(
+              badge: 'ЗАМЕНА',
+              title: 'Netflix Premium → Standard',
+              description: 'Вы не смотрите на 4K-экране. AI проанализировал устройства.',
+              saving: '−360 ₽',
+              borderColor: Color(0xFFDCCEFF),
+              backgroundColor: Color(0xFFF7F2FF),
+              badgeColor: Color(0xFF7C3AED),
+            ),
+            const SizedBox(height: 12),
+            const _RecommendationActionCard(
+              badge: 'СЕМЕЙНЫЙ ТАРИФ',
+              title: 'Объединить Spotify в Family',
+              description: 'У вас 3 индивидуальных подписки в семье. Family дешевле.',
+              saving: '−278 ₽',
+              borderColor: Color(0xFFB9F2CC),
+              backgroundColor: Color(0xFFEFFFF4),
+              badgeColor: Color(0xFF14934E),
+            ),
           ],
         ),
       ),
@@ -5474,7 +5699,8 @@ class _DeadSubscriptionCard extends StatelessWidget {
   }
 }
 
-class _AnalyticsDashboardDetailScreen extends StatelessWidget {
+
+class _AnalyticsDashboardDetailScreen extends StatefulWidget {
   const _AnalyticsDashboardDetailScreen({
     required this.onOpenHomeTab,
     required this.onAddSubscription,
@@ -5484,15 +5710,52 @@ class _AnalyticsDashboardDetailScreen extends StatelessWidget {
   final VoidCallback? onAddSubscription;
 
   @override
+  State<_AnalyticsDashboardDetailScreen> createState() =>
+      _AnalyticsDashboardDetailScreenState();
+}
+
+enum _DashboardAnalyticsPeriod { month, year }
+
+class _AnalyticsDashboardDetailScreenState
+    extends State<_AnalyticsDashboardDetailScreen> {
+  _DashboardAnalyticsPeriod _period = _DashboardAnalyticsPeriod.month;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final app = AppStateScope.of(context);
+    final activeSubscriptions = app.activeSubscriptions;
+    final isYear = _period == _DashboardAnalyticsPeriod.year;
+    final periodCost = isYear ? app.yearlyCost : app.monthlyCost;
+    final averageCheck = isYear ? app.averageCheck * 12 : app.averageCheck;
+    final forecast = isYear ? app.monthlyCost : app.yearlyCost;
+    final categoryStats = <String, double>{
+      for (final entry in app.categoryStats.entries)
+        entry.key: isYear ? entry.value * 12 : entry.value,
+    };
+    final categories = _buildDashboardAnalyticsCategories(
+      categoryStats: categoryStats,
+      total: periodCost,
+    );
+    final months = _buildDashboardAnalyticsMonths(
+      transactions: app.transactions,
+      currentMonthlyCost: app.monthlyCost,
+    );
+    final expensiveSubscriptions = _buildDashboardExpensiveSubscriptions(
+      activeSubscriptions,
+    );
+    final upcoming = app.upcomingSubscriptions.take(3).toList();
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       bottomNavigationBar: _DashboardDetailBottomBar(
         currentIndex: 0,
-        onTabSelected: (value) => _openDashboardDetailTab(context, value, onOpenHomeTab),
-        onAddPressed: onAddSubscription,
+        onTabSelected: (value) => _openDashboardDetailTab(
+          context,
+          value,
+          widget.onOpenHomeTab,
+        ),
+        onAddPressed: widget.onAddSubscription,
       ),
       body: SafeArea(
         child: ListView(
@@ -5524,148 +5787,1176 @@ class _AnalyticsDashboardDetailScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 9),
-            Text(
-              'Глубокий разбор ваших трат',
-              style: _inter(
-                color: _dashboardMuted(context),
-                fontSize: 14.5,
-                height: 1.15,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -0.08,
-              ),
+            const SizedBox(height: 20),
+            _DashboardAnalyticsPeriodSwitch(
+              period: _period,
+              onChanged: (value) => setState(() => _period = value),
             ),
-            const SizedBox(height: 24),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.84,
-              children: const [
-                _AnalyticsMetricCard(
-                  icon: Icons.currency_ruble_rounded,
-                  label: 'МЕСЯЦ',
-                  value: '12 480 ₽',
-                  footer: '+12% ↑',
-                  footerColor: Color(0xFFE53935),
-                ),
-                _AnalyticsMetricCard(
-                  icon: Icons.receipt_long_rounded,
-                  label: 'СРЕДНИЙ',
-                  value: '624 ₽',
-                  footer: '−4% ↓',
-                  footerColor: Color(0xFF14934E),
-                ),
-                _AnalyticsMetricCard(
-                  icon: Icons.show_chart_rounded,
-                  label: 'ЗА ГОД',
-                  value: '158 200 ₽',
-                  footer: 'прогноз',
-                ),
-                _AnalyticsMetricCard(
-                  icon: Icons.savings_rounded,
-                  label: 'ЭКОНОМИЯ',
-                  value: '3 240 ₽',
-                  footer: 'в месяц',
-                  dark: true,
-                ),
-              ],
+            const SizedBox(height: 16),
+            _DashboardAnalyticsHeroCard(
+              label: isYear
+                  ? 'Разбор расходов за год'
+                  : 'Разбор расходов за месяц',
+              amount: periodCost,
+              subtitle: isYear
+                  ? '${rub(app.monthlyCost)} в месяц • ${activeSubscriptions.length} ${_dashboardSubscriptionWord(activeSubscriptions.length)}'
+                  : '${activeSubscriptions.length} ${_dashboardSubscriptionWord(activeSubscriptions.length)} • ${rub(app.yearlyCost)} в год',
             ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-              decoration: _dashboardCardDecoration(context, radius: 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.bar_chart_rounded,
-                        color: Color(0xFF7C3AED),
-                        size: 21,
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          'Динамика',
-                          style: _inter(
-                            color: _dashboardText(context),
-                            fontSize: 17,
-                            height: 1,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: -0.12,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '7 МЕС',
-                        style: _inter(
-                          color: _dashboardMuted(context),
-                          fontSize: 12.5,
-                          height: 1,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 74),
-                  const _AnalyticsBars(),
-                ],
-              ),
+            const SizedBox(height: 14),
+            _DashboardAnalyticsMetricGrid(
+              periodCost: periodCost,
+              averageCheck: averageCheck,
+              forecast: forecast,
+              possibleSavings: 0,
+              isYear: isYear,
             ),
-            const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-              decoration: _dashboardCardDecoration(context, radius: 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.category_rounded,
-                        color: Color(0xFF7C3AED),
-                        size: 21,
-                      ),
-                      const SizedBox(width: 9),
-                      Text(
-                        'Категории',
-                        style: _inter(
-                          color: _dashboardText(context),
-                          fontSize: 17,
-                          height: 1,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.12,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  Row(
-                    children: [
-                      const SizedBox(
-                        width: 120,
-                        height: 120,
-                        child: _AnalyticsDonutChart(),
-                      ),
-                      const SizedBox(width: 22),
-                      const Expanded(child: _AnalyticsCategoryLegend()),
-                    ],
-                  ),
-                ],
-              ),
+            const SizedBox(height: 22),
+            _DashboardAnalyticsSection(
+              title: 'Категории трат',
+              child: categories.isEmpty
+                  ? const EmptyState(
+                      title: 'Категорий пока нет',
+                      subtitle: 'Добавь подписки, и здесь появится круг расходов',
+                    )
+                  : _DashboardAnalyticsOldCategoryCard(
+                      categories: categories,
+                      total: periodCost,
+                    ),
             ),
-            const SizedBox(height: 24),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 22),
+              child: _DashboardAnalyticsDynamicsCard(months: months),
+            ),
+            const SizedBox(height: 4),
             const _AnalyticsHealthIndexCard(),
+            const SizedBox(height: 22),
+            _DashboardAnalyticsSection(
+              title: 'Главные инсайды',
+              child: _DashboardAnalyticsInsightsAndExpensiveCard(
+                categories: categories,
+                upcoming: upcoming,
+                expensiveSubscriptions: expensiveSubscriptions,
+              ),
+            ),
+            const SizedBox(height: 22),
+            const _DeadSubscriptionsSection(),
           ],
         ),
       ),
     );
   }
+}
+
+class _DashboardAnalyticsPeriodSwitch extends StatelessWidget {
+  const _DashboardAnalyticsPeriodSwitch({
+    required this.period,
+    required this.onChanged,
+  });
+
+  final _DashboardAnalyticsPeriod period;
+  final ValueChanged<_DashboardAnalyticsPeriod> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: _dashboardBorder(context)),
+      ),
+      child: Row(
+        children: [
+          _DashboardAnalyticsPeriodButton(
+            label: 'Мес',
+            selected: period == _DashboardAnalyticsPeriod.month,
+            onTap: () => onChanged(_DashboardAnalyticsPeriod.month),
+          ),
+          _DashboardAnalyticsPeriodButton(
+            label: 'Год',
+            selected: period == _DashboardAnalyticsPeriod.year,
+            onTap: () => onChanged(_DashboardAnalyticsPeriod.year),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsPeriodButton extends StatelessWidget {
+  const _DashboardAnalyticsPeriodButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? _dashboardText(context) : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            label,
+            style: _inter(
+              color: selected
+                  ? Theme.of(context).colorScheme.surface
+                  : _dashboardMuted(context),
+              fontSize: 15.5,
+              height: 1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsHeroCard extends StatelessWidget {
+  const _DashboardAnalyticsHeroCard({
+    required this.label,
+    required this.amount,
+    required this.subtitle,
+  });
+
+  final String label;
+  final double amount;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      decoration: _dashboardCardDecoration(context, radius: 24),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: _inter(
+                    color: _dashboardMuted(context),
+                    fontSize: 15,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.08,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  rub(amount),
+                  style: _space(
+                    color: _dashboardText(context),
+                    fontSize: 34,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1.2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  subtitle,
+                  style: _inter(
+                    color: _dashboardMuted(context),
+                    fontSize: 14.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.08,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          Container(
+            width: 78,
+            height: 78,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.analytics_outlined, color: accent, size: 34),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsMetricGrid extends StatelessWidget {
+  const _DashboardAnalyticsMetricGrid({
+    required this.periodCost,
+    required this.averageCheck,
+    required this.forecast,
+    required this.possibleSavings,
+    required this.isYear,
+  });
+
+  final double periodCost;
+  final double averageCheck;
+  final double forecast;
+  final double possibleSavings;
+  final bool isYear;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 2,
+      childAspectRatio: 1.04,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      children: [
+        _DashboardAnalyticsOldMetricCard(
+          icon: Icons.payments_outlined,
+          accent: Theme.of(context).colorScheme.primary,
+          title: isYear ? 'Всего за год' : 'Всего за месяц',
+          value: rub(periodCost),
+          subtitle: 'без истории',
+        ),
+        _DashboardAnalyticsOldMetricCard(
+          icon: Icons.receipt_long_outlined,
+          accent: AppColors.blue,
+          title: 'Средний чек',
+          value: rub(averageCheck),
+          subtitle: 'без истории',
+        ),
+        _DashboardAnalyticsOldMetricCard(
+          icon: Icons.trending_up_rounded,
+          accent: AppColors.purple,
+          title: isYear ? 'Прогноз месяца' : 'Прогноз года',
+          value: rub(forecast),
+          subtitle: isYear ? 'год / 12' : 'текущий месяц × 12',
+        ),
+        _DashboardAnalyticsOldMetricCard(
+          icon: Icons.savings_outlined,
+          accent: AppColors.green,
+          title: 'Можно сэкономить',
+          value: rub(possibleSavings),
+          subtitle: 'рекомендаций пока нет',
+        ),
+      ],
+    );
+  }
+}
+
+class _DashboardAnalyticsOldMetricCard extends StatelessWidget {
+  const _DashboardAnalyticsOldMetricCard({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.value,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String value;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _dashboardCardDecoration(context, radius: 24),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -28,
+            top: -30,
+            child: Container(
+              width: 86,
+              height: 86,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: accent, size: 21),
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _inter(
+                  color: _dashboardMuted(context),
+                  fontSize: 12,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _space(
+                  color: _dashboardText(context),
+                  fontSize: 22,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.6,
+                ),
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(
+                        color: _dashboardMuted(context),
+                        fontSize: 12,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Подробнее',
+                    style: _inter(
+                      color: accent,
+                      fontSize: 12,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsSection extends StatelessWidget {
+  const _DashboardAnalyticsSection({
+    required this.title,
+    required this.child,
+  });
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: _inter(
+              color: _dashboardText(context),
+              fontSize: 18,
+              height: 1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsOldCategoryCard extends StatelessWidget {
+  const _DashboardAnalyticsOldCategoryCard({
+    required this.categories,
+    required this.total,
+  });
+
+  final List<_DashboardAnalyticsCategoryExpense> categories;
+  final double total;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: _dashboardCardDecoration(context, radius: 24),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final chart = SizedBox(
+            width: 154,
+            height: 154,
+            child: CustomPaint(
+              painter: _DashboardAnalyticsCategoryDonutPainter(
+                categories: categories,
+                borderColor: _dashboardBorder(context),
+              ),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Всего',
+                      style: _inter(
+                        color: _dashboardMuted(context),
+                        fontSize: 11,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      rub(total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _space(
+                        color: _dashboardText(context),
+                        fontSize: 18,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+
+          final legend = Column(
+            children: categories
+                .map((item) => _DashboardAnalyticsCategoryLegendRow(item: item))
+                .toList(),
+          );
+
+          if (constraints.maxWidth < 360) {
+            return Column(
+              children: [
+                Center(child: chart),
+                const SizedBox(height: 16),
+                legend,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              chart,
+              const SizedBox(width: 18),
+              Expanded(child: legend),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsCategoryLegendRow extends StatelessWidget {
+  const _DashboardAnalyticsCategoryLegendRow({required this.item});
+
+  final _DashboardAnalyticsCategoryExpense item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(color: item.color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _inter(
+                    color: _dashboardText(context),
+                    fontSize: 13,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${item.percent.toStringAsFixed(0)}% расходов',
+                  style: _inter(
+                    color: _dashboardMuted(context),
+                    fontSize: 12,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            rub(item.amount),
+            style: _space(
+              color: _dashboardText(context),
+              fontSize: 12.5,
+              height: 1,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsDynamicsCard extends StatelessWidget {
+  const _DashboardAnalyticsDynamicsCard({required this.months});
+
+  final List<_DashboardAnalyticsMonthExpense> months;
+
+  String _compactAmount(double amount) {
+    if (amount <= 0) return '0 ₽';
+    if (amount >= 1000) {
+      final value = amount / 1000;
+      final text = value >= 10
+          ? value.toStringAsFixed(1)
+          : value.toStringAsFixed(1);
+      return '${text.endsWith('.0') ? text.substring(0, text.length - 2) : text}к';
+    }
+    return rub(amount);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxValue = months.fold<double>(
+      1,
+      (max, item) => item.amount > max ? item.amount : max,
+    );
+    const dynamicsPurple = Color(0xFF6D2BFF);
+    const dynamicsYellow = Color(0xFFFFB800);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
+      decoration: _dashboardCardDecoration(context, radius: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.bar_chart_rounded,
+                color: dynamicsPurple,
+                size: 20,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  'Динамика трат',
+                  style: _inter(
+                    color: _dashboardText(context),
+                    fontSize: 16,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.1,
+                  ),
+                ),
+              ),
+              Text(
+                '${months.length} МЕС',
+                style: _inter(
+                  color: _dashboardMuted(context),
+                  fontSize: 12,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 152,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(months.length, (index) {
+                final item = months[index];
+                final isLast = index == months.length - 1;
+                final color = isLast ? dynamicsYellow : dynamicsPurple;
+                final factor = maxValue <= 0
+                    ? 0.0
+                    : (item.amount / maxValue).clamp(0.0, 1.0).toDouble();
+                final barHeight = item.amount <= 0 ? 10.0 : 40.0 + (factor * 58.0);
+
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      SizedBox(
+                        height: 128,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.bottomCenter,
+                          children: [
+                            Positioned(
+                              bottom: 0,
+                              child: Container(
+                                width: 24,
+                                height: barHeight,
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(999),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: color.withValues(alpha: 0.18),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: barHeight + 8,
+                              left: 0,
+                              right: 0,
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    _compactAmount(item.amount),
+                                    maxLines: 1,
+                                    style: _inter(
+                                      color: _dashboardText(context),
+                                      fontSize: 11.2,
+                                      height: 1,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.05,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 11),
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _inter(
+                          color: _dashboardMuted(context),
+                          fontSize: 11.4,
+                          height: 1,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsInsightsAndExpensiveCard extends StatelessWidget {
+  const _DashboardAnalyticsInsightsAndExpensiveCard({
+    required this.categories,
+    required this.upcoming,
+    required this.expensiveSubscriptions,
+  });
+
+  final List<_DashboardAnalyticsCategoryExpense> categories;
+  final List<Subscription> upcoming;
+  final List<Subscription> expensiveSubscriptions;
+
+  @override
+  Widget build(BuildContext context) {
+    final topSubscription = expensiveSubscriptions.isEmpty
+        ? null
+        : expensiveSubscriptions.first;
+    final topCategory = categories.isEmpty ? null : categories.first;
+    final nextPayment = upcoming.isEmpty ? null : upcoming.first;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: _dashboardCardDecoration(context, radius: 24),
+      child: Column(
+        children: [
+          _DashboardAnalyticsInsightRow(
+            icon: Icons.local_fire_department_outlined,
+            accent: AppColors.danger,
+            title: 'Самая дорогая подписка',
+            value: topSubscription == null ? 'Нет данных' : topSubscription.title,
+            subtitle: topSubscription == null
+                ? 'Добавь подписки, чтобы увидеть главный расход'
+                : '${rub(monthlyEquivalent(topSubscription.price, topSubscription.period))} в месяц',
+            onTap: topSubscription == null
+                ? null
+                : () => openSubscriptionDetail(context, topSubscription),
+          ),
+          const SizedBox(height: 12),
+          _DashboardAnalyticsInsightRow(
+            icon: Icons.pie_chart_outline_rounded,
+            accent: AppColors.orange,
+            title: 'Главная категория',
+            value: topCategory == null ? 'Нет данных' : topCategory.name,
+            subtitle: topCategory == null
+                ? 'Категорий пока нет'
+                : '${topCategory.percent.toStringAsFixed(0)}% расходов • ${rub(topCategory.amount)}',
+          ),
+          const SizedBox(height: 12),
+          _DashboardAnalyticsInsightRow(
+            icon: Icons.event_available_outlined,
+            accent: AppColors.blue,
+            title: 'Ближайшее списание',
+            value: nextPayment == null ? 'Нет списаний' : nextPayment.title,
+            subtitle: nextPayment == null
+                ? 'Платежей в календаре нет'
+                : '${formatShortDate(nextPayment.nextPaymentDate)} • ${rub(nextPayment.price)}',
+            onTap: nextPayment == null
+                ? null
+                : () => openSubscriptionDetail(context, nextPayment),
+          ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: _dashboardBorder(context)),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Самые дорогие подписки',
+              style: _inter(
+                color: _dashboardText(context),
+                fontSize: 16,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (expensiveSubscriptions.isEmpty)
+            const EmptyState(
+              title: 'Пока нечего сравнивать',
+              subtitle: 'Добавь активные подписки, и здесь появится топ расходов',
+            )
+          else
+            ...expensiveSubscriptions.map(
+              (item) => _DashboardAnalyticsExpensiveRow(subscription: item),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsInsightRow extends StatelessWidget {
+  const _DashboardAnalyticsInsightRow({
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String value;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _dashboardBorder(context)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(icon, color: accent, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(
+                        color: _dashboardMuted(context),
+                        fontSize: 12,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(
+                        color: _dashboardText(context),
+                        fontSize: 15.5,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(
+                        color: _dashboardMuted(context),
+                        fontSize: 12.2,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (onTap != null)
+                Icon(Icons.chevron_right, color: _dashboardMuted(context), size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsExpensiveRow extends StatelessWidget {
+  const _DashboardAnalyticsExpensiveRow({required this.subscription});
+
+  final Subscription subscription;
+
+  @override
+  Widget build(BuildContext context) {
+    final monthPrice = monthlyEquivalent(subscription.price, subscription.period);
+    final yearPrice = monthPrice * 12;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: _dashboardBorder(context)),
+      ),
+      child: InkWell(
+        onTap: () => openSubscriptionDetail(context, subscription),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              SubscriptionAvatar(subscription: subscription, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      subscription.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(
+                        color: _dashboardText(context),
+                        fontSize: 14,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${subscription.category} • ${periodLabel(subscription.period)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _inter(
+                        color: _dashboardMuted(context),
+                        fontSize: 12,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    rub(monthPrice),
+                    style: _space(
+                      color: _dashboardText(context),
+                      fontSize: 13,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${rub(yearPrice)} в год',
+                    style: _inter(
+                      color: _dashboardMuted(context),
+                      fontSize: 11.5,
+                      height: 1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardAnalyticsCategoryDonutPainter extends CustomPainter {
+  const _DashboardAnalyticsCategoryDonutPainter({
+    required this.categories,
+    required this.borderColor,
+  });
+
+  final List<_DashboardAnalyticsCategoryExpense> categories;
+  final Color borderColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final strokeWidth = size.width * 0.17;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    var start = -math.pi / 2;
+    for (final category in categories) {
+      final sweep = math.pi * 2 * (category.percent / 100);
+      paint.color = category.color;
+      canvas.drawArc(
+        rect.deflate(strokeWidth / 2),
+        start,
+        sweep <= 0 ? 0.001 : sweep,
+        false,
+        paint,
+      );
+      start += sweep;
+    }
+
+    final innerPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = borderColor;
+    canvas.drawCircle(size.center(Offset.zero), size.width * 0.32, innerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashboardAnalyticsCategoryDonutPainter oldDelegate) {
+    return oldDelegate.categories != categories ||
+        oldDelegate.borderColor != borderColor;
+  }
+}
+
+class _DashboardAnalyticsCategoryExpense {
+  const _DashboardAnalyticsCategoryExpense({
+    required this.name,
+    required this.amount,
+    required this.percent,
+    required this.color,
+  });
+
+  final String name;
+  final double amount;
+  final double percent;
+  final Color color;
+}
+
+class _DashboardAnalyticsMonthExpense {
+  const _DashboardAnalyticsMonthExpense({
+    required this.month,
+    required this.label,
+    required this.amount,
+  });
+
+  final DateTime month;
+  final String label;
+  final double amount;
+}
+
+List<_DashboardAnalyticsCategoryExpense> _buildDashboardAnalyticsCategories({
+  required Map<String, double> categoryStats,
+  required double total,
+}) {
+  if (total <= 0) return const [];
+  final items = categoryStats.entries
+      .where((entry) => entry.value > 0)
+      .map(
+        (entry) => _DashboardAnalyticsCategoryExpense(
+          name: entry.key,
+          amount: entry.value,
+          percent: (entry.value / total) * 100,
+          color: _dashboardAnalyticsColorForCategory(entry.key),
+        ),
+      )
+      .toList()
+    ..sort((a, b) => b.amount.compareTo(a.amount));
+  return items;
+}
+
+List<_DashboardAnalyticsMonthExpense> _buildDashboardAnalyticsMonths({
+  required List<WalletTransaction> transactions,
+  required double currentMonthlyCost,
+}) {
+  final now = DateTime.now();
+  final firstChartMonth = DateTime(now.year, now.month - 6);
+  final afterCurrentMonth = DateTime(now.year, now.month + 1);
+  final totals = <DateTime, double>{};
+
+  for (final transaction in transactions) {
+    if (transaction.amount >= 0) continue;
+    if (transaction.date.isBefore(firstChartMonth)) continue;
+    if (!transaction.date.isBefore(afterCurrentMonth)) continue;
+    final key = DateTime(transaction.date.year, transaction.date.month);
+    totals[key] = (totals[key] ?? 0) + transaction.amount.abs();
+  }
+
+  return List<DateTime>.generate(
+    7,
+    (index) => DateTime(now.year, now.month - 6 + index),
+  ).map((month) {
+    final isCurrent = month.year == now.year && month.month == now.month;
+    final amount = totals[month] ?? (isCurrent ? currentMonthlyCost : 0.0);
+    return _DashboardAnalyticsMonthExpense(
+      month: month,
+      label: _dashboardShortMonthName(month.month),
+      amount: amount,
+    );
+  }).toList();
+}
+
+List<Subscription> _buildDashboardExpensiveSubscriptions(
+  List<Subscription> subscriptions,
+) {
+  final sorted = subscriptions.toList()
+    ..sort(
+      (a, b) => monthlyEquivalent(b.price, b.period).compareTo(
+        monthlyEquivalent(a.price, a.period),
+      ),
+    );
+  return sorted.take(3).toList();
+}
+
+Color _dashboardAnalyticsColorForCategory(String name) {
+  switch (name.toLowerCase()) {
+    case 'развлечения':
+      return AppColors.danger;
+    case 'музыка':
+      return AppColors.green;
+    case 'работа':
+      return AppColors.purple;
+    case 'здоровье':
+      return AppColors.pink;
+    case 'сервисы':
+      return AppColors.blue;
+    case 'обучение':
+      return AppColors.orange;
+    default:
+      return AppColors.primary;
+  }
+}
+
+String _dashboardShortMonthName(int month) {
+  const names = [
+    'янв',
+    'фев',
+    'мар',
+    'апр',
+    'май',
+    'июн',
+    'июл',
+    'авг',
+    'сен',
+    'окт',
+    'ноя',
+    'дек',
+  ];
+  return names[month - 1];
+}
+
+String _dashboardSubscriptionWord(int count) {
+  final mod10 = count % 10;
+  final mod100 = count % 100;
+  if (mod10 == 1 && mod100 != 11) return 'подписка';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return 'подписки';
+  }
+  return 'подписок';
 }
 
 class _AnalyticsMetricCard extends StatelessWidget {

@@ -8,7 +8,7 @@ class _GiftSubscriptionScreen extends StatefulWidget {
 }
 
 class _GiftSubscriptionScreenState extends State<_GiftSubscriptionScreen> {
-  int _selectedServiceIndex = 2;
+  int _selectedServiceIndex = 0;
   int? _selectedRecipientIndex;
   int _selectedTermIndex = 0;
   final TextEditingController _emailController = TextEditingController();
@@ -74,7 +74,7 @@ class _GiftSubscriptionScreenState extends State<_GiftSubscriptionScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Выберите сервис, получателя и срок',
+                        'Выберите нашу подписку, получателя и срок',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -96,12 +96,12 @@ class _GiftSubscriptionScreenState extends State<_GiftSubscriptionScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _GiftSectionTitle('1. Выберите сервис'),
+                  const _GiftSectionTitle('1. Выберите подписку'),
                   const SizedBox(height: 18),
                   if (services.isEmpty)
                     const EmptyState(
-                      title: 'Нет активных подписок',
-                      subtitle: 'Подарить можно только одну из ваших активных подписок.',
+                      title: 'Подписки недоступны',
+                      subtitle: 'Сейчас можно подарить Pro, Premium или Author.',
                     )
                   else
                     ...List.generate(services.length, (index) {
@@ -795,7 +795,7 @@ class _GiftSummaryCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          _GiftSummaryLine(title: 'Сервис', value: service),
+          _GiftSummaryLine(title: 'Подписка', value: service),
           const _GiftSummaryDivider(color: dividerColor),
           _GiftSummaryLine(title: 'Получатель', value: recipient),
           const _GiftSummaryDivider(color: dividerColor),

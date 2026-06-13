@@ -74,10 +74,6 @@ class _AchievementsScreenState extends State<_AchievementsScreen> {
               points: stats.points,
               unlocked: unlocked,
               total: catalog.length,
-              levelTitle: _profileLevelName(stats.level),
-              onShop: isFriend
-                  ? null
-                  : () => _open(context, const _RewardsShopScreen()),
             ),
             const SizedBox(height: 12),
             AnimatedSwitcher(
@@ -134,7 +130,6 @@ class _AchievementsScreenState extends State<_AchievementsScreen> {
         final showReceived = showAll || selectedCategory == 'Основные' || selectedCategory == 'Экономия' || selectedCategory == 'Отмены' || selectedCategory == 'Регулярность';
         final showSecrets = showAll || selectedCategory == 'Секретные';
         final showServiceBadges = showAll || selectedCategory == 'Сервисы';
-        final showFriendsBlocks = showAll;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,6 +146,10 @@ class _AchievementsScreenState extends State<_AchievementsScreen> {
               const SizedBox(height: 24),
               _InProgressAchievementsSection(category: selectedCategory),
             ],
+            if (showSecrets) ...[
+              const SizedBox(height: 22),
+              const _SecretAchievementsOverviewSection(),
+            ],
             if (showReceived) ...[
               const SizedBox(height: 22),
               _ReceivedAchievementsSection(
@@ -159,20 +158,11 @@ class _AchievementsScreenState extends State<_AchievementsScreen> {
                 category: selectedCategory,
               ),
             ],
-            if (showSecrets) ...[
-              const SizedBox(height: 22),
-              const _SecretAchievementsOverviewSection(),
-            ],
             if (showServiceBadges) ...[
               const SizedBox(height: 18),
               _ServiceBadgesStrip(items: _serviceBadgeItems(app)),
             ],
-            if (showFriendsBlocks) ...[
-              const SizedBox(height: 22),
-              const _FriendsLeaderboardSection(),
-              const SizedBox(height: 22),
-              const _FriendsActivityFeedSection(),
-            ],
+
           ],
         );
     }
@@ -301,20 +291,14 @@ class _AchievementsSummary extends StatelessWidget {
     required this.points,
     required this.unlocked,
     required this.total,
-    required this.levelTitle,
-    required this.onShop,
   });
 
   final int points;
   final int unlocked;
   final int total;
-  final String levelTitle;
-  final VoidCallback? onShop;
 
   @override
   Widget build(BuildContext context) {
-    final normalizedLevelTitle = levelTitle.trim().isEmpty ? 'Эксперт' : levelTitle;
-
     return Container(
       height: 174,
       clipBehavior: Clip.antiAlias,
@@ -426,45 +410,10 @@ class _AchievementsSummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     SizedBox(
-                      width: 92,
+                      width: 112,
                       child: _AchievementBalanceMetric(
                         label: 'ПОЛУЧЕНО',
                         value: '$unlocked/$total',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _AchievementBalanceMetric(
-                        label: 'УРОВЕНЬ',
-                        value: normalizedLevelTitle,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    SizedBox(
-                      height: 32,
-                      child: ElevatedButton.icon(
-                        onPressed: onShop,
-                        style: ElevatedButton.styleFrom(
-                          elevation: 0,
-                          backgroundColor: const Color(0xFFFF5A1F),
-                          foregroundColor: Colors.white,
-                          disabledBackgroundColor: const Color(0xFFFF5A1F).withValues(alpha: 0.45),
-                          disabledForegroundColor: Colors.white.withValues(alpha: 0.70),
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(11),
-                          ),
-                        ),
-                        icon: const Icon(Icons.shopping_bag_outlined, size: 13.5),
-                        label: const Text(
-                          'Магазин',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            height: 1,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.15,
-                          ),
-                        ),
                       ),
                     ),
                   ],
@@ -2743,16 +2692,7 @@ class _FriendsLeaderboardSectionState extends State<_FriendsLeaderboardSection> 
                   ),
                 ),
               ),
-              Text(
-                'Пригласить',
-                style: TextStyle(
-                  color: colorScheme.onSurface.withValues(alpha: 0.48),
-                  fontSize: 13,
-                  height: 1,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: -0.08,
-                ),
-              ),
+
             ],
           ),
         ),
@@ -3589,7 +3529,7 @@ class _LeaderboardSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _AchievementsGroupHeader(title: 'Среди друзей', actionText: 'Пригласить'),
+              _AchievementsGroupHeader(title: 'Среди друзей'),
               const SizedBox(height: 13),
               SizedBox(
                 height: 38,

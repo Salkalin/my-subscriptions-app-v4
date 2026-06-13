@@ -377,6 +377,7 @@ class UserSettings {
     required this.notify7Days,
     required this.notify3Days,
     required this.notify1Day,
+    required this.soundNotifications,
     required this.faceIdEnabled,
     required this.timezone,
     required this.autoTopUpEnabled,
@@ -387,14 +388,18 @@ class UserSettings {
     required this.backgroundColorValue,
     required this.profileSubscriptionsVisibility,
     required this.profileAchievementsVisibility,
+    required this.profilePointsVisibility,
+    required this.profileChallengeVisibility,
     required this.profileShowPoints,
     required this.profileShowChallenge,
+    required this.biometricEnabled,
     required this.tariffPlan,
   });
 
   final bool notify7Days;
   final bool notify3Days;
   final bool notify1Day;
+  final bool soundNotifications;
   final bool faceIdEnabled;
   final String timezone;
   final bool autoTopUpEnabled;
@@ -405,14 +410,18 @@ class UserSettings {
   final int backgroundColorValue;
   final String profileSubscriptionsVisibility;
   final String profileAchievementsVisibility;
+  final String profilePointsVisibility;
+  final String profileChallengeVisibility;
   final bool profileShowPoints;
   final bool profileShowChallenge;
+  final bool biometricEnabled;
   final String tariffPlan;
 
   static const defaults = UserSettings(
     notify7Days: true,
     notify3Days: true,
     notify1Day: true,
+    soundNotifications: true,
     faceIdEnabled: false,
     timezone: 'Europe/Moscow',
     autoTopUpEnabled: false,
@@ -423,8 +432,11 @@ class UserSettings {
     backgroundColorValue: 0xFFF8F7F3,
     profileSubscriptionsVisibility: 'Друзья',
     profileAchievementsVisibility: 'Все',
+    profilePointsVisibility: 'Все',
+    profileChallengeVisibility: 'Друзья',
     profileShowPoints: true,
     profileShowChallenge: true,
+    biometricEnabled: false,
     tariffPlan: 'basic',
   );
 
@@ -432,6 +444,7 @@ class UserSettings {
     bool? notify7Days,
     bool? notify3Days,
     bool? notify1Day,
+    bool? soundNotifications,
     bool? faceIdEnabled,
     String? timezone,
     bool? autoTopUpEnabled,
@@ -442,14 +455,18 @@ class UserSettings {
     int? backgroundColorValue,
     String? profileSubscriptionsVisibility,
     String? profileAchievementsVisibility,
+    String? profilePointsVisibility,
+    String? profileChallengeVisibility,
     bool? profileShowPoints,
     bool? profileShowChallenge,
+    bool? biometricEnabled,
     String? tariffPlan,
   }) {
     return UserSettings(
       notify7Days: notify7Days ?? this.notify7Days,
       notify3Days: notify3Days ?? this.notify3Days,
       notify1Day: notify1Day ?? this.notify1Day,
+      soundNotifications: soundNotifications ?? this.soundNotifications,
       faceIdEnabled: faceIdEnabled ?? this.faceIdEnabled,
       timezone: timezone ?? this.timezone,
       autoTopUpEnabled: autoTopUpEnabled ?? this.autoTopUpEnabled,
@@ -462,8 +479,13 @@ class UserSettings {
           _normalizeProfileVisibility(profileSubscriptionsVisibility ?? this.profileSubscriptionsVisibility),
       profileAchievementsVisibility:
           _normalizeProfileVisibility(profileAchievementsVisibility ?? this.profileAchievementsVisibility),
+      profilePointsVisibility:
+          _normalizeProfileVisibility(profilePointsVisibility ?? this.profilePointsVisibility),
+      profileChallengeVisibility:
+          _normalizeProfileVisibility(profileChallengeVisibility ?? this.profileChallengeVisibility),
       profileShowPoints: profileShowPoints ?? this.profileShowPoints,
       profileShowChallenge: profileShowChallenge ?? this.profileShowChallenge,
+      biometricEnabled: biometricEnabled ?? this.biometricEnabled,
       tariffPlan: _normalizeTariffPlan(tariffPlan ?? this.tariffPlan),
     );
   }
@@ -473,6 +495,7 @@ class UserSettings {
       notify7Days: json['notify7Days'] as bool? ?? true,
       notify3Days: json['notify3Days'] as bool? ?? true,
       notify1Day: json['notify1Day'] as bool? ?? true,
+      soundNotifications: json['soundNotifications'] as bool? ?? true,
       faceIdEnabled: json['faceIdEnabled'] as bool? ?? false,
       timezone: json['timezone'] as String? ?? 'Europe/Moscow',
       autoTopUpEnabled: json['autoTopUpEnabled'] as bool? ?? false,
@@ -490,8 +513,15 @@ class UserSettings {
       profileAchievementsVisibility: _normalizeProfileVisibility(
         json['profileAchievementsVisibility'] as String? ?? 'Все',
       ),
+      profilePointsVisibility: _normalizeProfileVisibility(
+        json['profilePointsVisibility'] as String? ?? 'Все',
+      ),
+      profileChallengeVisibility: _normalizeProfileVisibility(
+        json['profileChallengeVisibility'] as String? ?? 'Друзья',
+      ),
       profileShowPoints: json['profileShowPoints'] as bool? ?? true,
       profileShowChallenge: json['profileShowChallenge'] as bool? ?? true,
+      biometricEnabled: json['biometricEnabled'] as bool? ?? false,
       tariffPlan: _normalizeTariffPlan(json['tariffPlan'] as String? ?? 'basic'),
     );
   }
@@ -501,6 +531,7 @@ class UserSettings {
       'notify7Days': notify7Days,
       'notify3Days': notify3Days,
       'notify1Day': notify1Day,
+      'soundNotifications': soundNotifications,
       'faceIdEnabled': faceIdEnabled,
       'timezone': timezone,
       'autoTopUpEnabled': autoTopUpEnabled,
@@ -511,8 +542,11 @@ class UserSettings {
       'backgroundColorValue': backgroundColorValue,
       'profileSubscriptionsVisibility': profileSubscriptionsVisibility,
       'profileAchievementsVisibility': profileAchievementsVisibility,
+      'profilePointsVisibility': profilePointsVisibility,
+      'profileChallengeVisibility': profileChallengeVisibility,
       'profileShowPoints': profileShowPoints,
       'profileShowChallenge': profileShowChallenge,
+      'biometricEnabled': biometricEnabled,
       'tariffPlan': tariffPlan,
     };
   }

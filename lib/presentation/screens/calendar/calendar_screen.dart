@@ -107,8 +107,8 @@ class _CalendarViewSwitch extends StatelessWidget {
             duration: const Duration(milliseconds: 240),
             curve: Curves.easeOutCubic,
             alignment: mode == _CalendarViewMode.month
-                ? Alignment.centerRight
-                : Alignment.centerLeft,
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
             child: FractionallySizedBox(
               widthFactor: 0.5,
               heightFactor: 1,
@@ -124,20 +124,20 @@ class _CalendarViewSwitch extends StatelessWidget {
             children: [
               Expanded(
                 child: _CalendarViewButton(
-                  label: 'Строкой',
-                  selected: mode == _CalendarViewMode.list,
-                  activeTextColor: isDark ? const Color(0xFF10100D) : Colors.white,
-                  inactiveTextColor: inactiveColor,
-                  onTap: () => onChanged(_CalendarViewMode.list),
-                ),
-              ),
-              Expanded(
-                child: _CalendarViewButton(
                   label: 'Месяц',
                   selected: mode == _CalendarViewMode.month,
                   activeTextColor: isDark ? const Color(0xFF10100D) : Colors.white,
                   inactiveTextColor: inactiveColor,
                   onTap: () => onChanged(_CalendarViewMode.month),
+                ),
+              ),
+              Expanded(
+                child: _CalendarViewButton(
+                  label: 'Строкой',
+                  selected: mode == _CalendarViewMode.list,
+                  activeTextColor: isDark ? const Color(0xFF10100D) : Colors.white,
+                  inactiveTextColor: inactiveColor,
+                  onTap: () => onChanged(_CalendarViewMode.list),
                 ),
               ),
             ],

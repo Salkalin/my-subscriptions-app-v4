@@ -57,6 +57,8 @@ class _FriendProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             const _FriendProfileCommonFriendsCard(),
+            const SizedBox(height: 14),
+            const _FriendProfileSubscriptionOpinionsCard(),
           ],
         ),
       ),
@@ -1080,6 +1082,217 @@ class _FriendProfileCommonFriend extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+
+class _FriendProfileSubscriptionOpinionsCard extends StatelessWidget {
+  const _FriendProfileSubscriptionOpinionsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.58);
+
+    return AppCard(
+      borderRadius: 24,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      shadowBlurRadius: 16,
+      shadowOffset: const Offset(0, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Мнения о подписках',
+            style: TextStyle(
+              color: colorScheme.onSurface,
+              fontSize: 20,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.35,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Посты пользователя о сервисах и личном опыте',
+            style: TextStyle(
+              color: muted,
+              fontSize: 13.5,
+              height: 1.22,
+              fontWeight: FontWeight.w500,
+              letterSpacing: -0.12,
+            ),
+          ),
+          const SizedBox(height: 12),
+          const _FriendProfileSubscriptionOpinionTile(
+            initials: 'МС',
+            service: 'Netflix',
+            text: 'Оставила общий тариф для семьи. Так удобнее контролировать оплату и не держать несколько отдельных подписок.',
+            likes: 24,
+            comments: 6,
+          ),
+          const _FriendProfileSubscriptionOpinionTile(
+            initials: 'МС',
+            service: 'Spotify Premium',
+            text: 'Family-тариф оказался выгоднее индивидуальной подписки. Расходы стали заметно ниже.',
+            likes: 18,
+            comments: 3,
+          ),
+          const _FriendProfileSubscriptionOpinionTile(
+            initials: 'МС',
+            service: 'Bookmate',
+            text: 'Пользуюсь редко, поэтому оставила только для чтения в поездках. Пока подписка не мешает бюджету.',
+            likes: 11,
+            comments: 2,
+            showDivider: false,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FriendProfileSubscriptionOpinionTile extends StatelessWidget {
+  const _FriendProfileSubscriptionOpinionTile({
+    required this.initials,
+    required this.service,
+    required this.text,
+    required this.likes,
+    required this.comments,
+    this.showDivider = true,
+  });
+
+  final String initials;
+  final String service;
+  final String text;
+  final int likes;
+  final int comments;
+  final bool showDivider;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.56);
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colorScheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    color: colorScheme.primary,
+                    fontSize: 14,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Мария Соколова',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 14.5,
+                              height: 1.05,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            service,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colorScheme.primary,
+                              fontSize: 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.08,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      text,
+                      style: TextStyle(
+                        color: colorScheme.onSurface.withValues(alpha: 0.72),
+                        fontSize: 13.5,
+                        height: 1.28,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: -0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(Icons.favorite_border_rounded, size: 17, color: muted),
+                        const SizedBox(width: 5),
+                        Text(
+                          likes.toString(),
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Icon(Icons.mode_comment_outlined, size: 16, color: muted),
+                        const SizedBox(width: 5),
+                        Text(
+                          comments.toString(),
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showDivider)
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.48),
+          ),
+      ],
     );
   }
 }

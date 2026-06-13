@@ -7,7 +7,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const _databaseName = 'my_subscriptions.db';
-  static const _databaseVersion = 11;
+  static const _databaseVersion = 13;
 
   Database? _database;
 
@@ -61,6 +61,7 @@ class AppDatabase {
         notify_7_days INTEGER NOT NULL,
         notify_3_days INTEGER NOT NULL,
         notify_1_day INTEGER NOT NULL,
+        sound_notifications INTEGER NOT NULL,
         face_id_enabled INTEGER NOT NULL,
         timezone TEXT NOT NULL,
         auto_top_up_enabled INTEGER NOT NULL,
@@ -71,8 +72,11 @@ class AppDatabase {
         background_color_value INTEGER NOT NULL,
         profile_subscriptions_visibility TEXT NOT NULL,
         profile_achievements_visibility TEXT NOT NULL,
+        profile_points_visibility TEXT NOT NULL,
+        profile_challenge_visibility TEXT NOT NULL,
         profile_show_points INTEGER NOT NULL,
         profile_show_challenge INTEGER NOT NULL,
+        biometric_enabled INTEGER NOT NULL,
         tariff_plan TEXT NOT NULL
       )
     ''');
@@ -284,6 +288,25 @@ class AppDatabase {
     if (oldVersion < 11) {
       await db.execute(
         "ALTER TABLE user_settings ADD COLUMN tariff_plan TEXT NOT NULL DEFAULT 'basic'",
+      );
+    }
+
+
+    if (oldVersion < 12) {
+      await db.execute(
+        'ALTER TABLE user_settings ADD COLUMN sound_notifications INTEGER NOT NULL DEFAULT 1',
+      );
+    }
+
+    if (oldVersion < 13) {
+      await db.execute(
+        "ALTER TABLE user_settings ADD COLUMN profile_points_visibility TEXT NOT NULL DEFAULT 'Все'",
+      );
+      await db.execute(
+        "ALTER TABLE user_settings ADD COLUMN profile_challenge_visibility TEXT NOT NULL DEFAULT 'Друзья'",
+      );
+      await db.execute(
+        'ALTER TABLE user_settings ADD COLUMN biometric_enabled INTEGER NOT NULL DEFAULT 0',
       );
     }
   }

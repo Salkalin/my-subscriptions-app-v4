@@ -36,9 +36,6 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final app = AppStateScope.of(context);
-    final canPublish = app.tariffPlan == 'business';
     final visiblePosts = _filteredPosts;
 
     return Scaffold(
@@ -49,34 +46,10 @@ class _FeedScreenState extends State<FeedScreen> {
           'Лента',
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: FilledButton.icon(
-              onPressed: canPublish ? _showCreatePostSheet : _showBusinessRequiredDialog,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Новый пост'),
-              style: FilledButton.styleFrom(
-                backgroundColor: colorScheme.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _FeedRoleCard(
-            plan: app.tariffPlan,
-            canPublish: canPublish,
-            onChangePlan: _showPlanSheet,
-          ),
-          const SizedBox(height: 14),
           _FeedCategoryTabs(
             categories: _categories,
             selectedIndex: _selectedCategoryIndex,
@@ -380,23 +353,19 @@ class _FeedCategoryTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (var index = 0; index < categories.length; index++) ...[
-            _FeedChip(
+    return Row(
+      children: [
+        for (var index = 0; index < categories.length; index++) ...[
+          if (index > 0) const SizedBox(width: 6),
+          Expanded(
+            child: _FeedChip(
               text: categories[index],
               selected: selectedIndex == index,
               onTap: () => onSelected(index),
             ),
-            if (index != categories.length - 1) const SizedBox(width: 8),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -423,7 +392,9 @@ class _FeedChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        width: double.infinity,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? colorScheme.onSurface : colorScheme.surface,
           borderRadius: BorderRadius.circular(999),
@@ -433,13 +404,18 @@ class _FeedChip extends StatelessWidget {
                 : colorScheme.onSurface.withValues(alpha: 0.10),
           ),
         ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: selected ? theme.scaffoldBackgroundColor : colorScheme.onSurface,
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.1,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              color: selected ? theme.scaffoldBackgroundColor : colorScheme.onSurface,
+              fontSize: 13.2,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.1,
+            ),
           ),
         ),
       ),

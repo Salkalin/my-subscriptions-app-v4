@@ -368,6 +368,24 @@ class AppController extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> updateBiometricEnabled(bool enabled) async {
+    if (settings.biometricEnabled == enabled) return;
+
+    settings = settings.copyWith(biometricEnabled: enabled);
+
+    await addAppNotification(
+      title: enabled ? 'Биометрия включена' : 'Биометрия выключена',
+      body: enabled
+          ? 'Вход по Face ID или отпечатку активирован.'
+          : 'Вход по биометрии отключён.',
+      type: 'security',
+      sourceKey: 'security_biometric_${DateTime.now().millisecondsSinceEpoch}',
+    );
+
+    _notifyDataChanged();
+    await _save();
+  }
+
   String exportProfileDataJson() {
     final data = <String, Object?>{
       'profile': {
@@ -380,6 +398,8 @@ class AppController extends ChangeNotifier {
       'privacy': {
         'subscriptionsVisibility': settings.profileSubscriptionsVisibility,
         'achievementsVisibility': settings.profileAchievementsVisibility,
+        'pointsVisibility': settings.profilePointsVisibility,
+        'challengeVisibility': settings.profileChallengeVisibility,
         'showPoints': settings.profileShowPoints,
         'showChallenge': settings.profileShowChallenge,
       },

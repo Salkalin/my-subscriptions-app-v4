@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../data/models/app_models.dart';
 import '../../providers/app_state_scope.dart';
@@ -333,6 +332,23 @@ Future<String?> _askCategoryName(BuildContext context) async {
   return trimmed == null || trimmed.isEmpty ? null : trimmed;
 }
 
+
+String _periodLabel(String value) {
+  switch (value) {
+    case 'weekly':
+      return 'Неделя';
+    case 'quarterly':
+      return '3 месяца';
+    case 'halfYear':
+      return '6 месяцев';
+    case 'yearly':
+      return 'Год';
+    case 'monthly':
+    default:
+      return 'Месяц';
+  }
+}
+
 class _SubscriptionFormSheet extends StatefulWidget {
   const _SubscriptionFormSheet({this.subscription});
 
@@ -451,9 +467,45 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
     setState(() => category = name);
   }
 
+
+  Future<void> pickCategory(List<String> categories) async {
+    FocusScope.of(context).unfocus();
+
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _CategoryPickerSheet(
+        categories: categories,
+        selectedCategory: category,
+      ),
+    );
+
+    if (!mounted || selected == null) return;
+    setState(() => category = selected);
+  }
+
+  Future<void> pickPeriod() async {
+    FocusScope.of(context).unfocus();
+
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _PeriodPickerSheet(selectedPeriod: period),
+    );
+
+    if (!mounted || selected == null) return;
+    setState(() => period = selected);
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppStateScope.of(context);
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final categories = app.categoryNames.isEmpty
         ? <String>['Другое']
         : app.categoryNames;
@@ -463,14 +515,78 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
     }
 
     final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final fieldFill = theme.brightness == Brightness.dark
+        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.28)
+        : const Color(0xFFEFEFEE);
+    final muted = colorScheme.onSurface.withValues(alpha: 0.48);
+    final divider = colorScheme.onSurface.withValues(alpha: 0.08);
+    final accent = colorScheme.primary;
 
-    return SafeArea(
-      child: Container(
-        padding: EdgeInsets.fromLTRB(16, 12, 16, bottom + 16),
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+    InputDecoration fieldDecoration(String hint, {String? errorText}) {
+      return InputDecoration(
+        hintText: hint,
+        errorText: errorText,
+        filled: true,
+        fillColor: fieldFill,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        hintStyle: TextStyle(
+          color: muted,
+          fontSize: 15.5,
+          fontWeight: FontWeight.w500,
+          letterSpacing: -0.12,
         ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: accent, width: 1.35),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide(color: colorScheme.error.withValues(alpha: 0.55)),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: colorScheme.error.withValues(alpha: 0.75), width: 1.35),
+        ),
+      );
+    }
+
+    InputDecoration selectDecoration() {
+      return InputDecoration(
+        filled: true,
+        fillColor: fieldFill,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(20),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: accent, width: 1.35),
+        ),
+      );
+    }
+
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 12, 16, bottom + safeBottom + 16),
         child: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,7 +597,7 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
                   width: 44,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.12),
+                    color: colorScheme.onSurface.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -493,122 +609,886 @@ class _SubscriptionFormSheetState extends State<_SubscriptionFormSheet> {
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+                      color: accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Icon(
-                      Icons.add_card_rounded,
-                      color: Theme.of(context).colorScheme.primary,
+                      Icons.add_box_rounded,
+                      color: accent,
+                      size: 22,
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       widget.subscription == null ? 'Новая подписка' : 'Редактировать подписку',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                      style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontSize: 20,
+                        height: 1.08,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.35,
+                      ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-            TextField(
-              controller: titleController,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Название',
-                errorText: titleError,
+              TextField(
+                controller: titleController,
+                textInputAction: TextInputAction.next,
+                decoration: fieldDecoration('Название', errorText: titleError),
+                onChanged: (_) {
+                  if (titleError != null) {
+                    setState(() => titleError = null);
+                  }
+                },
               ),
-              onChanged: (_) {
-                if (titleError != null) {
-                  setState(() => titleError = null);
-                }
-              },
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: descriptionController,
-              decoration: const InputDecoration(labelText: 'Описание'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: priceController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: 'Цена',
-                errorText: priceError,
+              const SizedBox(height: 12),
+              TextField(
+                controller: descriptionController,
+                decoration: fieldDecoration('Описание'),
               ),
-              onChanged: (_) {
-                if (priceError != null) {
-                  setState(() => priceError = null);
-                }
-              },
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: category,
-              decoration: const InputDecoration(labelText: 'Категория'),
-              items: categories.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
-              onChanged: (value) => setState(() => category = value ?? category),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: createCategory,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Создать свою категорию'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: priceController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                textInputAction: TextInputAction.done,
+                decoration: fieldDecoration('Цена', errorText: priceError),
+                onChanged: (_) {
+                  if (priceError != null) {
+                    setState(() => priceError = null);
+                  }
+                },
               ),
-            ),
-            const SizedBox(height: 4),
-            DropdownButtonFormField<String>(
-              value: period,
-              decoration: const InputDecoration(labelText: 'Период'),
-              items: const [
-                DropdownMenuItem(value: 'monthly', child: Text('Месяц')),
-                DropdownMenuItem(value: 'yearly', child: Text('Год')),
-                DropdownMenuItem(value: 'weekly', child: Text('Неделя')),
-              ],
-              onChanged: (value) => setState(() => period = value ?? period),
-            ),
-            const SizedBox(height: 12),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Следующее списание'),
-              subtitle: Text('${nextDate.day}.${nextDate.month}.${nextDate.year}'),
-              trailing: const Icon(Icons.calendar_month_outlined),
-              onTap: () async {
-                final picked = await showDatePicker(
-                  context: context,
-                  locale: const Locale('ru', 'RU'),
-                  helpText: 'Выберите дату списания',
-                  cancelText: 'Отмена',
-                  confirmText: 'Готово',
-                  initialDate: nextDate,
-                  firstDate: DateTime.now().subtract(const Duration(days: 365)),
-                  lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
-                );
-                if (picked != null) setState(() => nextDate = picked);
-              },
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: save,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.orange,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: const Text(
-                  'Сохранить',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.only(left: 6, bottom: 8),
+                child: Text(
+                  'Категория',
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 12.5,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.08,
+                  ),
                 ),
               ),
-            ),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => pickCategory(categories),
+                child: InputDecorator(
+                  decoration: selectDecoration(),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colorScheme.onSurface,
+                            fontSize: 16,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.18,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.keyboard_arrow_down_rounded, color: muted),
+                    ],
+                  ),
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: createCategory,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Создать свою категорию'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: accent,
+                    textStyle: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.14,
+                    ),
+                    padding: const EdgeInsets.fromLTRB(2, 8, 8, 8),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.only(left: 6, bottom: 8),
+                child: Text(
+                  'Период',
+                  style: TextStyle(
+                    color: muted,
+                    fontSize: 12.5,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.08,
+                  ),
+                ),
+              ),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: pickPeriod,
+                child: InputDecorator(
+                  decoration: selectDecoration(),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _periodLabel(period),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: colorScheme.onSurface,
+                            fontSize: 16,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.18,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.keyboard_arrow_down_rounded, color: muted),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Divider(height: 1, thickness: 1, color: divider),
+              const SizedBox(height: 14),
+              InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () async {
+                  FocusScope.of(context).unfocus();
+                  final picked = await showModalBottomSheet<DateTime>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => _NextPaymentDatePickerSheet(initialDate: nextDate),
+                  );
+                  if (!mounted || picked == null) return;
+                  setState(() => nextDate = picked);
+                },
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Следующее списание',
+                            style: TextStyle(
+                              color: colorScheme.onSurface,
+                              fontSize: 16,
+                              height: 1.12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.22,
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            '${nextDate.day}.${nextDate.month}.${nextDate.year}',
+                            style: TextStyle(
+                              color: muted,
+                              fontSize: 14.5,
+                              height: 1.08,
+                              fontWeight: FontWeight.w500,
+                              letterSpacing: -0.10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.calendar_month_rounded,
+                        color: accent,
+                        size: 22,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: save,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    textStyle: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.12,
+                    ),
+                  ),
+                  child: const Text('Сохранить'),
+                ),
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _NextPaymentDatePickerSheet extends StatefulWidget {
+  const _NextPaymentDatePickerSheet({required this.initialDate});
+
+  final DateTime initialDate;
+
+  @override
+  State<_NextPaymentDatePickerSheet> createState() => _NextPaymentDatePickerSheetState();
+}
+
+class _NextPaymentDatePickerSheetState extends State<_NextPaymentDatePickerSheet> {
+  late DateTime selectedDate;
+  late DateTime visibleMonth;
+
+  static const List<String> _monthNames = [
+    'январь',
+    'февраль',
+    'март',
+    'апрель',
+    'май',
+    'июнь',
+    'июль',
+    'август',
+    'сентябрь',
+    'октябрь',
+    'ноябрь',
+    'декабрь',
+  ];
+
+  static const List<String> _shortWeekdays = ['п', 'в', 'с', 'ч', 'п', 'с', 'в'];
+
+  @override
+  void initState() {
+    super.initState();
+    selectedDate = DateTime(
+      widget.initialDate.year,
+      widget.initialDate.month,
+      widget.initialDate.day,
+    );
+    visibleMonth = DateTime(selectedDate.year, selectedDate.month);
+  }
+
+  String get _headerDateText {
+    final weekdays = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
+    final month = _monthNames[selectedDate.month - 1].substring(0, 3);
+    return '${weekdays[selectedDate.weekday - 1]}, ${selectedDate.day} $month.';
+  }
+
+  void _changeMonth(int offset) {
+    setState(() {
+      visibleMonth = DateTime(visibleMonth.year, visibleMonth.month + offset);
+    });
+  }
+
+  List<Widget> _buildCalendarDays(ColorScheme colorScheme, Color accent) {
+    final firstDay = DateTime(visibleMonth.year, visibleMonth.month, 1);
+    final daysInMonth = DateTime(visibleMonth.year, visibleMonth.month + 1, 0).day;
+    final leadingEmptyCells = firstDay.weekday - 1;
+    final totalCells = leadingEmptyCells + daysInMonth;
+    final rowCount = (totalCells / 7).ceil();
+    final cellCount = rowCount * 7;
+
+    return List<Widget>.generate(cellCount, (index) {
+      final dayNumber = index - leadingEmptyCells + 1;
+      if (dayNumber < 1 || dayNumber > daysInMonth) {
+        return const SizedBox(height: 38);
+      }
+
+      final date = DateTime(visibleMonth.year, visibleMonth.month, dayNumber);
+      final isSelected = date.year == selectedDate.year &&
+          date.month == selectedDate.month &&
+          date.day == selectedDate.day;
+      final today = DateTime.now();
+      final isToday = date.year == today.year && date.month == today.month && date.day == today.day;
+
+      final textColor = isSelected
+          ? Colors.white
+          : isToday
+              ? accent
+              : colorScheme.onSurface;
+
+      return Center(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(99),
+          onTap: () => setState(() => selectedDate = date),
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isSelected ? accent : Colors.transparent,
+              shape: BoxShape.circle,
+              border: isToday && !isSelected ? Border.all(color: accent, width: 1.2) : null,
+            ),
+            child: Text(
+              '$dayNumber',
+              style: TextStyle(
+                color: textColor,
+                fontSize: 14.5,
+                height: 1,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.12,
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final accent = colorScheme.primary;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.48);
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(0, 10, 0, bottom + safeBottom + 12),
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 44,
+              height: 5,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurface.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.10),
+              border: Border(
+                bottom: BorderSide(color: colorScheme.onSurface.withValues(alpha: 0.06)),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Выберите дату списания',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 14,
+                    height: 1.1,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.12,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _headerDateText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colorScheme.onSurface,
+                          fontSize: 25.5,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.65,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.edit_rounded, color: accent, size: 21),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${_monthNames[visibleMonth.month - 1]} ${visibleMonth.year} г.',
+                    style: TextStyle(
+                      color: colorScheme.onSurface,
+                      fontSize: 16,
+                      height: 1.1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.22,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => _changeMonth(-1),
+                  icon: Icon(Icons.chevron_left_rounded, color: muted, size: 28),
+                  visualDensity: VisualDensity.compact,
+                ),
+                IconButton(
+                  onPressed: () => _changeMonth(1),
+                  icon: Icon(Icons.chevron_right_rounded, color: muted, size: 28),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: GridView.count(
+              crossAxisCount: 7,
+              childAspectRatio: 1.35,
+              mainAxisSpacing: 2,
+              crossAxisSpacing: 4,
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: _shortWeekdays
+                  .map(
+                    (item) => Center(
+                      child: Text(
+                        item,
+                        style: TextStyle(
+                          color: muted,
+                          fontSize: 13.5,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.08,
+                        ),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
+            child: GridView.count(
+              crossAxisCount: 7,
+              childAspectRatio: 1.08,
+              mainAxisSpacing: 2,
+              crossAxisSpacing: 4,
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              children: _buildCalendarDays(colorScheme, accent),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  style: TextButton.styleFrom(
+                    foregroundColor: accent,
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.12,
+                    ),
+                  ),
+                  child: const Text('Отмена'),
+                ),
+                const SizedBox(width: 18),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(selectedDate),
+                  style: TextButton.styleFrom(
+                    foregroundColor: accent,
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.12,
+                    ),
+                  ),
+                  child: const Text('Готово'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class _PeriodPickerSheet extends StatelessWidget {
+  const _PeriodPickerSheet({required this.selectedPeriod});
+
+  final String selectedPeriod;
+
+  static const List<String> _periods = [
+    'weekly',
+    'monthly',
+    'quarterly',
+    'halfYear',
+    'yearly',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+    final accent = theme.colorScheme.primary;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, bottom + safeBottom + 18),
+        decoration: BoxDecoration(
+          color: theme.scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: colorScheme.onSurface.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Период списания',
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 20,
+                height: 1.08,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.35,
+              ),
+            ),
+            const SizedBox(height: 18),
+            ..._periods.map(
+              (value) => _PeriodOptionRow(
+                title: _periodLabel(value),
+                selected: value == selectedPeriod,
+                onTap: () => Navigator.of(context).pop(value),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+    );
+  }
+}
+
+class _PeriodOptionRow extends StatelessWidget {
+  const _PeriodOptionRow({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? accent : theme.colorScheme.onSurface,
+                  fontSize: 16,
+                  height: 1.08,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.18,
+                ),
+              ),
+            ),
+            if (selected)
+              Icon(
+                Icons.check_rounded,
+                color: accent,
+                size: 24,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryPickerSheet extends StatefulWidget {
+  const _CategoryPickerSheet({
+    required this.categories,
+    required this.selectedCategory,
+  });
+
+  final List<String> categories;
+  final String selectedCategory;
+
+  @override
+  State<_CategoryPickerSheet> createState() => _CategoryPickerSheetState();
+}
+
+class _CategoryPickerSheetState extends State<_CategoryPickerSheet> {
+  late final TextEditingController searchController;
+  String query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    searchController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  IconData iconForCategory(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('работ') || lower.contains('офис') || lower.contains('business')) {
+      return Icons.work_rounded;
+    }
+    if (lower.contains('музык') || lower.contains('spotify')) {
+      return Icons.music_note_rounded;
+    }
+    if (lower.contains('сервис') || lower.contains('софт') || lower.contains('ai')) {
+      return Icons.settings_rounded;
+    }
+    if (lower.contains('здоров') || lower.contains('фитнес') || lower.contains('спорт')) {
+      return Icons.favorite_rounded;
+    }
+    if (lower.contains('развлеч') || lower.contains('кино') || lower.contains('netflix')) {
+      return Icons.theater_comedy_rounded;
+    }
+    if (lower.contains('другое') || lower.contains('прочее')) {
+      return Icons.widgets_rounded;
+    }
+    return Icons.apps_rounded;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final safeBottom = MediaQuery.of(context).padding.bottom;
+    final accent = colorScheme.primary;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.48);
+    final fieldFill = theme.brightness == Brightness.dark
+        ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.28)
+        : const Color(0xFFEFEFEE);
+    final normalizedQuery = query.trim().toLowerCase();
+    final filteredCategories = widget.categories
+        .where((item) => item.toLowerCase().contains(normalizedQuery))
+        .toList(growable: false);
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, bottom + safeBottom + 18),
+        decoration: BoxDecoration(
+          color: theme.scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: colorScheme.onSurface.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Категория',
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 20,
+                height: 1.08,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.35,
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: searchController,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Найти сервис...',
+                prefixIcon: Icon(Icons.search_rounded, color: muted, size: 23),
+                filled: true,
+                fillColor: fieldFill,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                hintStyle: TextStyle(
+                  color: muted,
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.12,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(color: accent, width: 1.35),
+                ),
+              ),
+              onChanged: (value) => setState(() => query = value),
+            ),
+            const SizedBox(height: 18),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 410),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: filteredCategories.isEmpty
+                      ? [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 22),
+                            child: Center(
+                              child: Text(
+                                'Категория не найдена',
+                                style: TextStyle(
+                                  color: muted,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: -0.12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ]
+                      : filteredCategories
+                          .map(
+                            (item) => _CategoryOptionRow(
+                              title: item,
+                              icon: iconForCategory(item),
+                              selected: item == widget.selectedCategory,
+                              onTap: () => Navigator.of(context).pop(item),
+                            ),
+                          )
+                          .toList(),
+                ),
+              ),
+            ),
+          ],
+        ),
+    );
+  }
+}
+
+class _CategoryOptionRow extends StatelessWidget {
+  const _CategoryOptionRow({
+    required this.title,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: accent, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? accent : theme.colorScheme.onSurface,
+                  fontSize: 16,
+                  height: 1.08,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.18,
+                ),
+              ),
+            ),
+            if (selected)
+              Icon(
+                Icons.check_rounded,
+                color: accent,
+                size: 24,
+              ),
+          ],
         ),
       ),
     );

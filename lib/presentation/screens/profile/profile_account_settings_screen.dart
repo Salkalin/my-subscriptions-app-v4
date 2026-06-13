@@ -14,6 +14,56 @@ class _ProfileAccountSettingsScreenState
   late final TextEditingController _birthDateController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+  late final TextEditingController _countryController;
+  late final TextEditingController _cityController;
+  late final TextEditingController _budgetLimitController;
+
+  static const _genderOptions = <String>[
+    'Мужской',
+    'Женский',
+    'Не указывать',
+    'Другое',
+  ];
+
+  static const _countryOptions = <String>[
+    'Россия',
+    'Армения',
+    'Азербайджан',
+    'Беларусь',
+    'Казахстан',
+    'Кыргызстан',
+    'Молдова',
+    'Таджикистан',
+    'Туркменистан',
+    'Узбекистан',
+  ];
+
+  static const _cityOptions = <String>[
+    'Махачкала',
+    'Дербент',
+    'Каспийск',
+    'Хасавюрт',
+    'Буйнакск',
+    'Избербаш',
+    'Кизляр',
+    'Ростов-на-Дону',
+    'Москва',
+    'Санкт-Петербург',
+  ];
+
+  static const _currencyOptions = <_ProfileCurrencyOption>[
+    _ProfileCurrencyOption(symbol: '₽', title: 'Рубль'),
+    _ProfileCurrencyOption(symbol: r'$', title: 'Доллар'),
+    _ProfileCurrencyOption(symbol: '€', title: 'Евро'),
+  ];
+
+  late String _selectedGender;
+  late String _selectedCurrency;
+  late String _initialGender;
+  late String _initialCountry;
+  late String _initialCity;
+  late String _initialCurrency;
+  late String _initialBudgetLimit;
 
   bool _isSaving = false;
 
@@ -30,6 +80,17 @@ class _ProfileAccountSettingsScreenState
     _phoneController = TextEditingController(
       text: _normalizedRussianMobilePhone(app.phone ?? '') ?? '',
     );
+    _countryController = TextEditingController(text: 'Россия');
+    _cityController = TextEditingController();
+    _budgetLimitController = TextEditingController();
+
+    _selectedGender = 'Мужской';
+    _selectedCurrency = '₽';
+    _initialGender = _selectedGender;
+    _initialCountry = _countryController.text;
+    _initialCity = _cityController.text;
+    _initialCurrency = _selectedCurrency;
+    _initialBudgetLimit = _budgetLimitController.text;
   }
 
   @override
@@ -38,6 +99,9 @@ class _ProfileAccountSettingsScreenState
     _birthDateController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    _countryController.dispose();
+    _cityController.dispose();
+    _budgetLimitController.dispose();
     super.dispose();
   }
 
@@ -72,61 +136,30 @@ class _ProfileAccountSettingsScreenState
                 ),
               ],
             ),
-            const SizedBox(height: 22),
-            _ProfileSettingsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _ProfileSettingsSectionTitle('Основные данные'),
-                  const SizedBox(height: 16),
-                  _ProfileAccountTextField(
-                    controller: _nameController,
-                    label: 'Имя',
-                    hintText: 'Введите имя',
-                    icon: Icons.person_rounded,
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 14),
-                  _ProfileAccountTextField(
-                    controller: _birthDateController,
-                    label: 'Дата рождения',
-                    hintText: 'дд.мм.гггг',
-                    icon: Icons.cake_rounded,
-                    keyboardType: TextInputType.datetime,
-                    inputFormatters: const [_BirthDateInputFormatter()],
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 14),
-                  _ProfileAccountTextField(
-                    controller: _emailController,
-                    label: 'Почта',
-                    hintText: 'Введите почту',
-                    icon: Icons.alternate_email_rounded,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 14),
-                  _ProfileAccountTextField(
-                    controller: _phoneController,
-                    label: 'Телефон',
-                    hintText: '+7 (999) 999-99-99',
-                    icon: Icons.phone_rounded,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: const [_RussianPhoneInputFormatter()],
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _save(),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
+            _buildMainDataCard(),
+            const SizedBox(height: 12),
+            _buildGenderCard(),
+            const SizedBox(height: 12),
+            _buildLocationCard(),
+            const SizedBox(height: 12),
+            _buildCurrencyCard(),
+            const SizedBox(height: 12),
+            _buildBudgetCard(),
+            const SizedBox(height: 18),
             SizedBox(
-              height: 54,
+              height: 50,
               child: FilledButton(
                 onPressed: _isSaving ? null : _save,
                 style: FilledButton.styleFrom(
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 15.5,
+                    height: 1.05,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 child: Text(_isSaving ? 'Сохранение...' : 'Сохранить'),
@@ -134,6 +167,158 @@ class _ProfileAccountSettingsScreenState
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMainDataCard() {
+    return _ProfileSettingsCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _ProfileSettingsSectionTitle('Основные данные'),
+          const SizedBox(height: 14),
+          _ProfileAccountCompactTextField(
+            controller: _nameController,
+            label: 'Имя',
+            hintText: 'Тестировщик',
+            prefixIcon: Icons.person_rounded,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 12),
+          _ProfileAccountCompactTextField(
+            controller: _birthDateController,
+            label: 'Дата рождения',
+            hintText: 'Дата рождения',
+            prefixIcon: Icons.cake_rounded,
+            keyboardType: TextInputType.datetime,
+            inputFormatters: const [_BirthDateInputFormatter()],
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 12),
+          _ProfileAccountCompactTextField(
+            controller: _emailController,
+            label: 'Почта',
+            hintText: 'Почта',
+            prefixIcon: Icons.alternate_email_rounded,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 12),
+          _ProfileAccountCompactTextField(
+            controller: _phoneController,
+            label: 'Телефон',
+            hintText: '+7 (999) 999-99-99',
+            prefixIcon: Icons.phone_rounded,
+            keyboardType: TextInputType.phone,
+            inputFormatters: const [_RussianPhoneInputFormatter()],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+          ),
+
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGenderCard() {
+    return _ProfileSettingsCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _ProfileSettingsSectionTitle('Пол'),
+          const SizedBox(height: 14),
+          _ProfileGenderGrid(
+            options: _genderOptions,
+            selectedValue: _selectedGender,
+            onSelected: (value) => setState(() => _selectedGender = value),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLocationCard() {
+    return _ProfileSettingsCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _ProfileSettingsSectionTitle('Местоположение'),
+          const SizedBox(height: 14),
+          _ProfileAccountPickerTextField(
+            controller: _countryController,
+            label: 'Страна',
+            hintText: 'Страна',
+            prefixIcon: Icons.public_rounded,
+            options: _countryOptions,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          _ProfileAccountPickerTextField(
+            controller: _cityController,
+            label: 'Город',
+            hintText: 'Город',
+            prefixIcon: Icons.location_on_rounded,
+            options: _cityOptions,
+            textInputAction: TextInputAction.next,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCurrencyCard() {
+    return _ProfileSettingsCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _ProfileSettingsSectionTitle('Валюта отображения'),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (var i = 0; i < _currencyOptions.length; i++) ...[
+                Expanded(
+                  child: _ProfileCurrencyChoice(
+                    option: _currencyOptions[i],
+                    selected: _selectedCurrency == _currencyOptions[i].symbol,
+                    onTap: () => setState(
+                      () => _selectedCurrency = _currencyOptions[i].symbol,
+                    ),
+                  ),
+                ),
+                if (i != _currencyOptions.length - 1) const SizedBox(width: 8),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBudgetCard() {
+    return _ProfileSettingsCard(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _ProfileSettingsSectionTitle('Бюджетный лимит'),
+          const SizedBox(height: 14),
+          _ProfileAccountCompactTextField(
+            controller: _budgetLimitController,
+            label: 'Лимит на подписки в месяц',
+            hintText: '0',
+            keyboardType: TextInputType.number,
+            suffixText: '${_selectedCurrency} / мес',
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+          ),
+        ],
       ),
     );
   }
@@ -163,12 +348,17 @@ class _ProfileAccountSettingsScreenState
       return;
     }
 
-    final hasChanges = normalizedName != (app.displayName ?? '') ||
+    final hasAccountChanges = normalizedName != (app.displayName ?? '') ||
         normalizedEmail != (app.profileEmail ?? '') ||
         birthDateIso != app.profileBirthDate ||
         normalizedPhone != currentPhone;
+    final hasLocalProfileChanges = _selectedGender != _initialGender ||
+        _normalizeText(_countryController.text) != _initialCountry ||
+        _normalizeText(_cityController.text) != _initialCity ||
+        _selectedCurrency != _initialCurrency ||
+        _normalizeText(_budgetLimitController.text) != _initialBudgetLimit;
 
-    if (!hasChanges) {
+    if (!hasAccountChanges && !hasLocalProfileChanges) {
       _showMessage('Изменений нет');
       return;
     }
@@ -176,12 +366,14 @@ class _ProfileAccountSettingsScreenState
     setState(() => _isSaving = true);
 
     try {
-      await app.updateProfileDetails(
-        displayName: normalizedName,
-        profileBirthDate: birthDateIso,
-        profileEmail: normalizedEmail,
-        phone: normalizedPhone,
-      );
+      if (hasAccountChanges) {
+        await app.updateProfileDetails(
+          displayName: normalizedName,
+          profileBirthDate: birthDateIso,
+          profileEmail: normalizedEmail,
+          phone: normalizedPhone,
+        );
+      }
 
       if (!mounted) return;
 
@@ -189,6 +381,14 @@ class _ProfileAccountSettingsScreenState
       _emailController.text = normalizedEmail;
       _birthDateController.text = _formatBirthDate(birthDate);
       _phoneController.text = normalizedPhone;
+      _countryController.text = _normalizeText(_countryController.text);
+      _cityController.text = _normalizeText(_cityController.text);
+      _budgetLimitController.text = _normalizeText(_budgetLimitController.text);
+      _initialGender = _selectedGender;
+      _initialCountry = _countryController.text;
+      _initialCity = _cityController.text;
+      _initialCurrency = _selectedCurrency;
+      _initialBudgetLimit = _budgetLimitController.text;
 
       _showMessage('Данные аккаунта обновлены');
     } catch (_) {
@@ -523,30 +723,43 @@ String? _normalizedRussianMobilePhone(String value) {
   return formatted;
 }
 
-class _ProfileAccountTextField extends StatelessWidget {
-  const _ProfileAccountTextField({
+class _ProfileCurrencyOption {
+  const _ProfileCurrencyOption({
+    required this.symbol,
+    required this.title,
+  });
+
+  final String symbol;
+  final String title;
+}
+
+class _ProfileAccountCompactTextField extends StatelessWidget {
+  const _ProfileAccountCompactTextField({
     required this.controller,
     required this.label,
     required this.hintText,
-    required this.icon,
     this.keyboardType,
     this.inputFormatters,
     this.textInputAction,
     this.onSubmitted,
+    this.suffixText,
+    this.prefixIcon,
   });
 
   final TextEditingController controller;
   final String label;
   final String hintText;
-  final IconData icon;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onSubmitted;
+  final String? suffixText;
+  final IconData? prefixIcon;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final muted = colorScheme.onSurface.withValues(alpha: 0.52);
 
     return TextField(
       controller: controller,
@@ -556,30 +769,656 @@ class _ProfileAccountTextField extends StatelessWidget {
       onSubmitted: onSubmitted,
       style: TextStyle(
         color: colorScheme.onSurface,
-        fontSize: 16,
-        height: 1.15,
-        fontWeight: FontWeight.w500,
+        fontSize: 14.5,
+        height: 1.12,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
       ),
       decoration: InputDecoration(
+        isDense: true,
         labelText: label,
         hintText: hintText,
-        prefixIcon: Icon(icon),
+        suffixText: suffixText,
+        prefixIcon: prefixIcon == null
+            ? null
+            : Icon(prefixIcon, size: 19, color: colorScheme.primary),
+        prefixIconConstraints: const BoxConstraints(minWidth: 42),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 13,
+          vertical: 15,
+        ),
+        labelStyle: TextStyle(
+          color: muted,
+          fontSize: 12.5,
+          height: 1,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.12,
+        ),
+        hintStyle: TextStyle(
+          color: colorScheme.onSurface.withValues(alpha: 0.32),
+          fontSize: 14.5,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.2,
+        ),
+        suffixStyle: TextStyle(
+          color: colorScheme.onSurface.withValues(alpha: 0.48),
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
         filled: true,
         fillColor: colorScheme.onSurface.withValues(alpha: 0.045),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(
+            color: colorScheme.onSurface.withValues(alpha: 0.075),
+          ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide(
-            color: colorScheme.onSurface.withValues(alpha: 0.08),
+            color: colorScheme.onSurface.withValues(alpha: 0.075),
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.3),
+          borderRadius: BorderRadius.circular(15),
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.2),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _ProfileAccountPickerTextField extends StatefulWidget {
+  const _ProfileAccountPickerTextField({
+    required this.controller,
+    required this.label,
+    required this.hintText,
+    required this.options,
+    this.prefixIcon,
+    this.textInputAction,
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hintText;
+  final List<String> options;
+  final IconData? prefixIcon;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  State<_ProfileAccountPickerTextField> createState() =>
+      _ProfileAccountPickerTextFieldState();
+}
+
+class _ProfileAccountPickerTextFieldState
+    extends State<_ProfileAccountPickerTextField> {
+  final LayerLink _layerLink = LayerLink();
+  late final FocusNode _focusNode;
+  OverlayEntry? _overlayEntry;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode = FocusNode();
+    _focusNode.addListener(_handleFocusChanged);
+    widget.controller.addListener(_handleTextChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ProfileAccountPickerTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handleTextChanged);
+      widget.controller.addListener(_handleTextChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _removeOptionsOverlay();
+    widget.controller.removeListener(_handleTextChanged);
+    _focusNode.removeListener(_handleFocusChanged);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChanged() {
+    if (_focusNode.hasFocus) {
+      _showOptionsOverlay();
+      return;
+    }
+
+    Future<void>.delayed(const Duration(milliseconds: 120), () {
+      if (mounted && !_focusNode.hasFocus) {
+        _removeOptionsOverlay();
+      }
+    });
+  }
+
+  void _handleTextChanged() {
+    if (_focusNode.hasFocus) {
+      _showOptionsOverlay();
+      _overlayEntry?.markNeedsBuild();
+    }
+  }
+
+  void _showOptionsOverlay() {
+    if (_overlayEntry != null) {
+      _overlayEntry!.markNeedsBuild();
+      return;
+    }
+
+    final overlay = Overlay.of(context);
+    _overlayEntry = OverlayEntry(builder: _buildOptionsOverlay);
+    overlay.insert(_overlayEntry!);
+  }
+
+  void _removeOptionsOverlay() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
+  }
+
+  List<String> _filteredOptions() {
+    final query = widget.controller.text.trim().toLowerCase();
+
+    if (query.isEmpty) return widget.options;
+
+    return widget.options
+        .where((option) => option.toLowerCase().contains(query))
+        .toList(growable: false);
+  }
+
+  Widget _buildOptionsOverlay(BuildContext context) {
+    final renderBox = this.context.findRenderObject() as RenderBox?;
+    final fieldSize = renderBox?.size ?? Size.zero;
+    final colorScheme = Theme.of(context).colorScheme;
+    final filteredOptions = _filteredOptions();
+    final selectedText = widget.controller.text.trim();
+
+    return Positioned.fill(
+      child: IgnorePointer(
+        ignoring: false,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: () {
+                  _focusNode.unfocus();
+                  _removeOptionsOverlay();
+                },
+              ),
+            ),
+            CompositedTransformFollower(
+              link: _layerLink,
+              showWhenUnlinked: false,
+              targetAnchor: Alignment.bottomLeft,
+              followerAnchor: Alignment.topLeft,
+              offset: const Offset(0, 6),
+              child: Material(
+                color: Colors.transparent,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: fieldSize.width,
+                    maxWidth: fieldSize.width,
+                    maxHeight: 210,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: colorScheme.onSurface.withValues(alpha: 0.08),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colorScheme.shadow.withValues(alpha: 0.10),
+                          blurRadius: 20,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: filteredOptions.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                            child: Text(
+                              'Можно ввести вручную',
+                              style: TextStyle(
+                                color: colorScheme.onSurface.withValues(
+                                  alpha: 0.46,
+                                ),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.12,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 6,
+                            ),
+                            itemCount: filteredOptions.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 2),
+                            itemBuilder: (context, index) {
+                              final option = filteredOptions[index];
+                              final selected = option == selectedText;
+
+                              return Material(
+                                color: selected
+                                    ? colorScheme.primary.withValues(alpha: 0.08)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () {
+                                    widget.controller.text = option;
+                                    widget.controller.selection =
+                                        TextSelection.collapsed(
+                                      offset: option.length,
+                                    );
+                                    widget.onChanged?.call(option);
+                                    _focusNode.unfocus();
+                                    _removeOptionsOverlay();
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            option,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: selected
+                                                  ? colorScheme.primary
+                                                  : colorScheme.onSurface,
+                                              fontSize: 13.5,
+                                              height: 1.05,
+                                              fontWeight: selected
+                                                  ? FontWeight.w800
+                                                  : FontWeight.w700,
+                                              letterSpacing: -0.15,
+                                            ),
+                                          ),
+                                        ),
+                                        if (selected)
+                                          Icon(
+                                            Icons.check_rounded,
+                                            size: 18,
+                                            color: colorScheme.primary,
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return CompositedTransformTarget(
+      link: _layerLink,
+      child: TextField(
+        controller: widget.controller,
+        focusNode: _focusNode,
+        textInputAction: widget.textInputAction,
+        onChanged: (value) {
+          widget.onChanged?.call(value);
+          _showOptionsOverlay();
+        },
+        onTap: _showOptionsOverlay,
+        style: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 14.5,
+          height: 1.12,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
+        ),
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: widget.label,
+          hintText: widget.hintText,
+          prefixIcon: widget.prefixIcon == null
+              ? null
+              : Icon(widget.prefixIcon, size: 19, color: colorScheme.primary),
+          prefixIconConstraints: const BoxConstraints(minWidth: 42),
+          suffixIcon: IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: colorScheme.onSurface.withValues(alpha: 0.42),
+            ),
+            onPressed: () {
+              _focusNode.requestFocus();
+              _showOptionsOverlay();
+            },
+          ),
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 13,
+            vertical: 15,
+          ),
+          labelStyle: TextStyle(
+            color: colorScheme.onSurface.withValues(alpha: 0.52),
+            fontSize: 12.5,
+            height: 1,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.12,
+          ),
+          hintStyle: TextStyle(
+            color: colorScheme.onSurface.withValues(alpha: 0.32),
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.2,
+          ),
+          filled: true,
+          fillColor: colorScheme.onSurface.withValues(alpha: 0.045),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: BorderSide(
+              color: colorScheme.onSurface.withValues(alpha: 0.075),
+            ),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: BorderSide(color: colorScheme.primary, width: 1.2),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(15),
+            borderSide: BorderSide(
+              color: colorScheme.onSurface.withValues(alpha: 0.075),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileGenderGrid extends StatelessWidget {
+  const _ProfileGenderGrid({
+    required this.options,
+    required this.selectedValue,
+    required this.onSelected,
+  });
+
+  final List<String> options;
+  final String selectedValue;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const spacing = 10.0;
+        final itemWidth = (constraints.maxWidth - spacing) / 2;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: 10,
+          children: [
+            for (final option in options)
+              SizedBox(
+                width: itemWidth,
+                child: _ProfileGenderTile(
+                  title: option,
+                  selected: selectedValue == option,
+                  onTap: () => onSelected(option),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ProfileGenderTile extends StatelessWidget {
+  const _ProfileGenderTile({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: selected
+          ? colorScheme.primary.withValues(alpha: 0.08)
+          : colorScheme.onSurface.withValues(alpha: 0.045),
+      borderRadius: BorderRadius.circular(15),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: selected
+                  ? colorScheme.primary
+                  : colorScheme.onSurface.withValues(alpha: 0.075),
+              width: selected ? 1.2 : 1,
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: selected ? colorScheme.primary : colorScheme.onSurface.withValues(alpha: 0.64),
+              fontSize: 13.5,
+              height: 1.05,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.18,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileAccountOptionGroup extends StatelessWidget {
+  const _ProfileAccountOptionGroup({
+    required this.label,
+    required this.child,
+  });
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: colorScheme.onSurface.withValues(alpha: 0.52),
+            fontSize: 12.5,
+            height: 1.1,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.12,
+          ),
+        ),
+        const SizedBox(height: 8),
+        child,
+      ],
+    );
+  }
+}
+
+class _ProfileAccountChoiceWrap extends StatelessWidget {
+  const _ProfileAccountChoiceWrap({
+    required this.options,
+    required this.selectedValue,
+    required this.onSelected,
+  });
+
+  final List<String> options;
+  final String selectedValue;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: [
+        for (final option in options)
+          _ProfileAccountChip(
+            title: option,
+            selected: selectedValue == option,
+            onTap: () => onSelected(option),
+          ),
+      ],
+    );
+  }
+}
+
+class _ProfileAccountChip extends StatelessWidget {
+  const _ProfileAccountChip({
+    required this.title,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final selectedBackground = colorScheme.onSurface;
+    final defaultBackground = colorScheme.onSurface.withValues(alpha: 0.055);
+
+    return Material(
+      color: selected ? selectedBackground : defaultBackground,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+          child: Text(
+            title,
+            style: TextStyle(
+              color: selected ? colorScheme.surface : colorScheme.onSurface,
+              fontSize: 12.5,
+              height: 1.05,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.15,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProfileCurrencyChoice extends StatelessWidget {
+  const _ProfileCurrencyChoice({
+    required this.option,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _ProfileCurrencyOption option;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: selected
+          ? colorScheme.primary.withValues(alpha: 0.13)
+          : colorScheme.onSurface.withValues(alpha: 0.045),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? colorScheme.primary.withValues(alpha: 0.85)
+                  : colorScheme.onSurface.withValues(alpha: 0.075),
+              width: selected ? 1.2 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                option.symbol,
+                style: TextStyle(
+                  color: selected ? colorScheme.primary : colorScheme.onSurface,
+                  fontSize: 17,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                option.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colorScheme.onSurface.withValues(alpha: 0.62),
+                  fontSize: 11.5,
+                  height: 1,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: -0.1,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -61,6 +61,10 @@ DateTime addPeriod(DateTime date, String period) {
   switch (period) {
     case 'weekly':
       return date.add(const Duration(days: 7));
+    case 'quarterly':
+      return addMonthsClamped(date, 3);
+    case 'halfYear':
+      return addMonthsClamped(date, 6);
     case 'yearly':
       return addMonthsClamped(date, 12);
     case 'monthly':
@@ -73,6 +77,10 @@ String periodLabel(String period) {
   switch (period) {
     case 'weekly':
       return 'неделя';
+    case 'quarterly':
+      return '3 месяца';
+    case 'halfYear':
+      return '6 месяцев';
     case 'yearly':
       return 'год';
     case 'monthly':
@@ -85,6 +93,10 @@ double monthlyEquivalent(double price, String period) {
   switch (period) {
     case 'weekly':
       return price * 4.33;
+    case 'quarterly':
+      return price / 3;
+    case 'halfYear':
+      return price / 6;
     case 'yearly':
       return price / 12;
     case 'monthly':

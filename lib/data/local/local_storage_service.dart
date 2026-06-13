@@ -64,6 +64,7 @@ class LocalStorageService {
         'notify_7_days': _boolToInt(snapshot.settings.notify7Days),
         'notify_3_days': _boolToInt(snapshot.settings.notify3Days),
         'notify_1_day': _boolToInt(snapshot.settings.notify1Day),
+        'sound_notifications': _boolToInt(snapshot.settings.soundNotifications),
         'face_id_enabled': _boolToInt(snapshot.settings.faceIdEnabled),
         'timezone': snapshot.settings.timezone,
         'auto_top_up_enabled': _boolToInt(snapshot.settings.autoTopUpEnabled),
@@ -76,9 +77,12 @@ class LocalStorageService {
             snapshot.settings.profileSubscriptionsVisibility,
         'profile_achievements_visibility':
             snapshot.settings.profileAchievementsVisibility,
+        'profile_points_visibility': snapshot.settings.profilePointsVisibility,
+        'profile_challenge_visibility': snapshot.settings.profileChallengeVisibility,
         'profile_show_points': _boolToInt(snapshot.settings.profileShowPoints),
         'profile_show_challenge':
             _boolToInt(snapshot.settings.profileShowChallenge),
+        'biometric_enabled': _boolToInt(snapshot.settings.biometricEnabled),
         'tariff_plan': snapshot.settings.tariffPlan,
       });
 
@@ -352,6 +356,10 @@ class LocalStorageService {
       notify7Days: _intToBool(row['notify_7_days']),
       notify3Days: _intToBool(row['notify_3_days']),
       notify1Day: _intToBool(row['notify_1_day']),
+      soundNotifications: _intToBool(
+        row['sound_notifications'] ??
+            (UserSettings.defaults.soundNotifications ? 1 : 0),
+      ),
       faceIdEnabled: _intToBool(row['face_id_enabled']),
       timezone: row['timezone'] as String? ?? UserSettings.defaults.timezone,
       autoTopUpEnabled: _intToBool(row['auto_top_up_enabled']),
@@ -376,6 +384,16 @@ class LocalStorageService {
         'profile_achievements_visibility',
         UserSettings.defaults.profileAchievementsVisibility,
       ),
+      profilePointsVisibility: _readString(
+        row,
+        'profile_points_visibility',
+        UserSettings.defaults.profilePointsVisibility,
+      ),
+      profileChallengeVisibility: _readString(
+        row,
+        'profile_challenge_visibility',
+        UserSettings.defaults.profileChallengeVisibility,
+      ),
       profileShowPoints: _intToBool(
         row['profile_show_points'] ??
             (UserSettings.defaults.profileShowPoints ? 1 : 0),
@@ -383,6 +401,10 @@ class LocalStorageService {
       profileShowChallenge: _intToBool(
         row['profile_show_challenge'] ??
             (UserSettings.defaults.profileShowChallenge ? 1 : 0),
+      ),
+      biometricEnabled: _intToBool(
+        row['biometric_enabled'] ??
+            (UserSettings.defaults.biometricEnabled ? 1 : 0),
       ),
       tariffPlan: _readString(
         row,

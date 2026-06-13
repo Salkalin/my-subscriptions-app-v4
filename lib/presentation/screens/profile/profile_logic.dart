@@ -256,7 +256,7 @@ class _GiftOrderDraft {
   String get shareText {
     final buffer = StringBuffer()
       ..writeln('Подарочная подписка')
-      ..writeln('Сервис: $serviceTitle')
+      ..writeln('Подписка: $serviceTitle')
       ..writeln('Получатель: $recipientTitle')
       ..writeln('Срок: $termTitle')
       ..writeln('Итого: $totalText');
@@ -1101,18 +1101,5 @@ List<_ProfilePointHistoryItem> _buildProfilePointHistory(AppController app) {
 }
 
 List<_GiftServiceData> _buildGiftServices(AppController app) {
-  final active = app.activeSubscriptions;
-  if (active.isEmpty) return const [];
-
-  return active.take(8).map((subscription) {
-    final color = Color(subscription.colorValue);
-    final title = subscription.title.trim().isEmpty ? 'Подписка' : subscription.title.trim();
-    return _GiftServiceData(
-      title: title,
-      subtitle: '${subscription.category} · ${subscription.period}',
-      price: subscription.price.round(),
-      logoText: title.characters.first.toUpperCase(),
-      colors: [color, color.withValues(alpha: 0.78)],
-    );
-  }).toList(growable: false);
+  return _giftServices;
 }
